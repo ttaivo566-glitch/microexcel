@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <main>
 <details id="setup" open>
-  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-c: bảng phụ + 2 cột phụ</small></summary>
+  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-d: khớp một phần</small></summary>
   <div class="grid">
     <label>File Excel (.xlsx)<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
     <label>Sheet<select id="sheet"></select></label>
@@ -83,6 +83,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <label>Cột phụ 1 (hiện khi trùng tên, vd: ngày sinh)<select id="xcol"></select></label>
     <label>Cột phụ 2 (hiện khi trùng tên, vd: địa chỉ)<select id="xcol2"></select></label>
     <label>Ngắt N giây thì chốt 1 tên<input type="number" id="N" min="0.5" max="10" step="0.5" value="2" inputmode="decimal"></label>
+    <label>Kiểu khớp tên
+      <select id="mode"><option value="phrase">Một phần – cụm đọc liền nhau (Minh Anh ⊂ Lê Minh Anh)</option><option value="all">Một phần – đủ các từ, thứ tự bất kỳ (Lê Anh ⊂ Lê Minh Anh)</option><option value="exact">Chỉ khớp toàn bộ ô</option></select></label>
     <label>Cho phép sai khác (ký tự)
       <select id="tol"><option value="0">0 – khớp chính xác</option><option value="1">1 – gần đúng</option><option value="2">2 – rộng</option></select></label>
     <label>Âm lượng<input type="range" id="vol" min="10" max="100" value="80"></label>
@@ -130,6 +132,7 @@ for(const k in DEFAULT){
   s.value=localStorage.getItem('snd_'+k)||DEFAULT[k];
   s.onchange=()=>{try{localStorage.setItem('snd_'+k,s.value)}catch{}};
 }
+$('mode').value=localStorage.getItem('mode')||'phrase';$('mode').onchange=()=>{try{localStorage.setItem('mode',$('mode').value)}catch{}};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>play(b.dataset.t));
 let ctx;
 function audio(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();return ctx}
@@ -184,7 +187,7 @@ function build(){
   const h=+$('hdr').value||1,c=+$('col').value,xc=+$('xcol').value,xc2=+$('xcol2').value,marks=loadMarks();
   for(let r=h+1;r<=ws.rowCount;r++){
     const row=ws.getRow(r),t=row.getCell(c).text.trim();
-    if(t)rows.push({r,t,n:norm(t),x:xc?row.getCell(xc).text.trim():'',x2:xc2?row.getCell(xc2).text.trim():'',m:marks.has(r)});
+    if(t)rows.push({r,t,n:norm(t),w:norm(t).split(' '),x:xc?row.getCell(xc).text.trim():'',x2:xc2?row.getCell(xc2).text.trim():'',m:marks.has(r)});
   }
   $('list').innerHTML=rows.map((x,i)=>`<div class="row${x.m?' ok':''}" data-i="${i}"><i class="arr">➜</i><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${info(x)?`<small>${esc(info(x))}</small>`:''}</div></div>`).join('');
   count();
@@ -244,24 +247,46 @@ function lev(a,b,k){
   }
   return p[b.length];
 }
+function partial(S,C,tol,mode){
+  const weq=(a,b)=>a===b||(tol>0&&a.length>3&&b.length>3&&lev(a,b,tol)<=tol);
+  if(mode==='phrase'){
+    for(let i=0;i+S.length<=C.length;i++){
+      let ok=true;
+      for(let j=0;j<S.length;j++)if(!weq(S[j],C[i+j])){ok=false;break}
+      if(ok)return true;
+    }
+    return false;
+  }
+  const used=new Set();
+  return S.every(w=>{const k=C.findIndex((c,i)=>!used.has(i)&&weq(w,c));if(k<0)return false;used.add(k);return true});
+}
+/* Ưu tiên ô khớp toàn bộ; nếu không có thì lấy các ô khớp một phần */
 function find(n){
-  const tol=+$('tol').value;let best=99,cand=[];
+  const tol=+$('tol').value,mode=$('mode').value,S=n.split(' ');
+  let best=99,full=[];
   rows.forEach((x,i)=>{
     const d=x.n===n?0:lev(n,x.n,tol);
-    if(d<best){best=d;cand=[i]}else if(d===best&&d<99)cand.push(i);
+    if(d<best){best=d;full=[i]}else if(d===best&&d<99)full.push(i);
   });
-  return best>tol?null:{cand,d:best};
+  if(best<=tol)return{cand:full,d:best,part:false};
+  if(mode==='exact')return null;
+  const part=[];
+  rows.forEach((x,i)=>{if(partial(S,x.w,tol,mode))part.push(i)});
+  return part.length?{cand:part,d:0,part:true}:null;
 }
 function handle(t){
   const n=norm(t);if(!n)return;
   const f=find(n);
   if(!f)return halt('nf',`KHÔNG CÓ: “${t}”`);
   const c=f.cand;
-  if(c.length>1)return halt('multi',`“${rows[c[0]].t}” có ${c.length} dòng trùng tên. Chọn đúng dòng:`,c);
+  if(c.length>1){
+    const same=c.every(i=>rows[i].n===rows[c[0]].n);
+    return halt('multi',same?`“${rows[c[0]].t}” có ${c.length} dòng trùng tên. Chọn đúng dòng:`:`“${t}” khớp ${c.length} dòng. Chọn đúng dòng:`,c);
+  }
   const i=c[0];
   if(rows[i].m)return halt('dup',`ĐÃ CÓ (trùng): ${rows[i].t}`,c);
   toggle(i);play('ok');focusRow(i);
-  $('msg').textContent=`Đã đánh dấu: ${rows[i].t}`+(f.d?` (gần đúng, nghe được “${t}”)`:'');
+  $('msg').textContent=`Đã đánh dấu: ${rows[i].t}`+(f.part?` (khớp một phần với “${t}”)`:f.d?` (gần đúng, nghe được “${t}”)`:'');
 }
 
 /* ---------- bảng tạm dừng / chọn dòng ---------- */
