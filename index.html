@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dò danh sách bằng giọng nói</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#17302b;--mute:#5d726d;--line:#d5e0dd;--acc:#0f766e;--ok:#bdf0c8;--okink:#0b5a22;--dup:#b45309;--nf:#b91c1c;--multi:#1d4ed8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);overscroll-behavior-y:contain}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.in{max-width:900px;margin:0 auto}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cnt{margin-left:auto;font-weight:700;font-size:17px}
+#heard{min-height:26px;font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+#msg{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+main{max-width:900px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
+body.sheeted main{padding-bottom:60vh}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+label.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+input,select,button{font:inherit}
+input,select{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;min-height:22px}
+button{border:0;border-radius:8px;padding:10px 14px;min-height:46px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button.alt{background:#e4ecea;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7dd3c8;outline-offset:1px}
+.snd{display:flex;gap:6px;align-items:end}.snd label{flex:1}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tools button{flex:1 1 140px}
+#list{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:flex;gap:8px;align-items:center;padding:12px 10px;border-bottom:1px solid #edf2f1;cursor:pointer}
+.row .arr{visibility:hidden;width:20px;color:var(--multi);font-weight:700;flex:none}
+.row .no{color:var(--mute);min-width:38px;text-align:right;font-size:13px;flex:none}
+.row .nm{display:flex;flex-direction:column;min-width:0}
+.row .nm b{font-weight:600;overflow-wrap:anywhere}
+.row .nm small{color:var(--mute);overflow-wrap:anywhere}
+.row.ok{background:var(--ok);color:var(--okink)}
+.row.ok .nm small,.row.ok .no{color:#2f7a45}
+.row.cand{outline:2px dashed var(--multi);outline-offset:-2px}
+.row.cur{outline:3px solid var(--multi);outline-offset:-3px;background:#e0e9ff}
+.row.cur.ok{background:#a8e6b8}
+.row.cur .arr{visibility:visible}
+.row.flash{outline:3px solid var(--dup);outline-offset:-3px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;display:none;flex-direction:column;gap:10px;color:#fff;
+  padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004;max-height:55vh;overflow:auto}
+#sheet.dup{background:var(--dup)}#sheet.nf{background:var(--nf)}#sheet.multi{background:var(--multi)}
+#stxt{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+#nav{display:none;align-items:center;gap:8px}
+#nav button{background:#fff;color:var(--ink);min-width:56px;font-size:22px;padding:6px 10px}
+#ninfo{flex:1;text-align:center;font-size:15px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px}.acts button{flex:1;background:#fff;color:var(--ink)}
+#pick{display:none}
+.warn{color:var(--nf);font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="bar"><button id="go">Bắt đầu nghe</button><span id="cnt">0 / 0</span></div>
+  <div id="heard"></div>
+  <div id="msg"></div>
+</div></header>
+
+<main>
+<details id="setup" open>
+  <summary>Cài đặt</summary>
+  <div class="grid">
+    <label>File Excel (.xlsx)<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <label>Sheet<select id="sheet"></select></label>
+    <label>Dòng tiêu đề<input type="number" id="hdr" min="1" value="1" inputmode="numeric"></label>
+    <label>Cột dò tên<select id="col"></select></label>
+    <label>Cột phụ để phân biệt người trùng tên (vd: ngày sinh)<select id="xcol"></select></label>
+    <label>Ngắt N giây thì chốt 1 tên<input type="number" id="N" min="0.5" max="10" step="0.5" value="2" inputmode="decimal"></label>
+    <label>Cho phép sai khác (ký tự)
+      <select id="tol"><option value="0">0 – khớp chính xác</option><option value="1">1 – gần đúng</option><option value="2">2 – rộng</option></select></label>
+    <label>Âm lượng<input type="range" id="vol" min="10" max="100" value="80"></label>
+    <label class="chk"><input type="checkbox" id="vib" checked>Rung khi có kết quả (Android)</label>
+  </div>
+  <div class="grid">
+    <div class="snd"><label>Âm: đã đánh dấu<select id="s_ok"></select></label><button class="alt" data-t="ok">Thử</button></div>
+    <div class="snd"><label>Âm: đã có (trùng)<select id="s_dup"></select></label><button class="alt" data-t="dup">Thử</button></div>
+    <div class="snd"><label>Âm: không có<select id="s_nf"></select></label><button class="alt" data-t="nf">Thử</button></div>
+    <div class="snd"><label>Âm: nhiều dòng trùng tên<select id="s_multi"></select></label><button class="alt" data-t="multi">Thử</button></div>
+  </div>
+</details>
+
+<div class="tools">
+  <button class="alt" id="undo">Hoàn tác tên cuối</button>
+  <button class="alt" id="exp">Tải Excel đã tô xanh</button>
+  <button class="alt" id="clr">Xóa đánh dấu</button>
+</div>
+<div id="list"></div>
+</main>
+
+<div id="sheet" role="alertdialog">
+  <div id="stxt"></div>
+  <div id="nav"><button id="prev" aria-label="Dòng trước">◀</button><div id="ninfo"></div><button id="next" aria-label="Dòng sau">▶</button></div>
+  <div class="acts"><button id="pick"></button><button id="skip">Tiếp tục</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const UA=navigator.userAgent;
+const MOBILE=/Android|iPhone|iPad|iPod/i.test(UA)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+
+/* ---------- âm hiệu + rung ---------- */
+const PRESETS={
+ 'Bíp cao':[[880,.12]],'Bíp đôi':[[880,.1],[0,.06],[880,.1]],'Bíp trầm':[[220,.35]],'Còi dài':[[440,.7]],
+ 'Ding lên':[[660,.1],[880,.16]],'Ding xuống':[[880,.1],[550,.22]],
+ 'Rung ba':[[500,.08],[0,.05],[500,.08],[0,.05],[500,.08]],'Tắt':[]
+};
+const DEFAULT={ok:'Ding lên',dup:'Rung ba',nf:'Bíp trầm',multi:'Bíp đôi'};
+const VIB={ok:[60],dup:[120,60,120],nf:[350],multi:[80,60,80,60,80]};
+for(const k in DEFAULT){
+  const s=$('s_'+k);
+  Object.keys(PRESETS).forEach(n=>s.add(new Option(n,n)));
+  s.value=localStorage.getItem('snd_'+k)||DEFAULT[k];
+  s.onchange=()=>{try{localStorage.setItem('snd_'+k,s.value)}catch{}};
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>play(b.dataset.t));
+let ctx;
+function audio(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();return ctx}
+function play(kind){
+  if($('vib').checked&&navigator.vibrate)navigator.vibrate(VIB[kind]);
+  const seq=PRESETS[$('s_'+kind).value]||[],vol=$('vol').value/100,c=audio();
+  let t=c.currentTime+0.03;
+  for(const [f,d] of seq){
+    if(f){
+      const o=c.createOscillator(),g=c.createGain();
+      o.type=f<400?'square':'sine';o.frequency.value=f;g.gain.value=vol*(f<400?.25:.6);
+      o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d);
+    }
+    t+=d;
+  }
+}
+
+/* ---------- Excel ---------- */
+let wb,ws,fileName='danh-sach',rows=[],undo=[],running=false,paused=false,chooser=null,rec,buf='',prefix='',timer,t0=0,wl;
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
+  .replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const key=()=>'marks:'+fileName+'|'+$('sheet').value+'|'+$('col').value;
+function saveMarks(){try{localStorage.setItem(key(),JSON.stringify(rows.filter(x=>x.m).map(x=>x.r)))}catch{}}
+function loadMarks(){try{return new Set(JSON.parse(localStorage.getItem(key())||'[]'))}catch{return new Set()}}
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  wb=new ExcelJS.Workbook();
+  try{await wb.xlsx.load(await f.arrayBuffer())}catch{alert('Không đọc được file. Hãy dùng định dạng .xlsx');return}
+  fileName=f.name.replace(/\.xlsx$/i,'');
+  $('sheet').innerHTML='';
+  wb.worksheets.forEach((s,i)=>$('sheet').add(new Option(s.name,i)));
+  pickSheet();
+};
+$('sheet').onchange=pickSheet;$('hdr').onchange=pickSheet;
+$('col').onchange=build;$('xcol').onchange=build;
+
+function pickSheet(){
+  ws=wb.worksheets[+$('sheet').value];
+  const h=+$('hdr').value||1;
+  $('col').innerHTML='';$('xcol').innerHTML='';
+  $('xcol').add(new Option('(không dùng)',0));
+  for(let i=1;i<=ws.columnCount;i++){
+    const lb=`${ws.getColumn(i).letter} – ${ws.getRow(h).getCell(i).text||'(trống)'}`;
+    $('col').add(new Option(lb,i));$('xcol').add(new Option(lb,i));
+  }
+  build();
+}
+function build(){
+  rows=[];undo=[];
+  const h=+$('hdr').value||1,c=+$('col').value,xc=+$('xcol').value,marks=loadMarks();
+  for(let r=h+1;r<=ws.rowCount;r++){
+    const row=ws.getRow(r),t=row.getCell(c).text.trim();
+    if(t)rows.push({r,t,n:norm(t),x:xc?row.getCell(xc).text.trim():'',m:marks.has(r)});
+  }
+  $('list').innerHTML=rows.map((x,i)=>`<div class="row${x.m?' ok':''}" data-i="${i}"><i class="arr">➜</i><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${x.x?`<small>${esc(x.x)}</small>`:''}</div></div>`).join('');
+  count();
+}
+const rowEl=i=>$('list').children[i];
+function upd(i){rowEl(i).classList.toggle('ok',rows[i].m);count()}
+function count(){$('cnt').textContent=`${rows.filter(x=>x.m).length} / ${rows.length}`}
+function focusRow(i){
+  const el=rowEl(i);if(!el)return;
+  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-innerHeight*0.3),behavior:'smooth'});
+}
+function toggle(i){
+  rows[i].m=!rows[i].m;
+  rows[i].m?undo.push(i):undo=undo.filter(x=>x!==i);
+  upd(i);saveMarks();
+}
+$('list').onclick=e=>{
+  const d=e.target.closest('.row');if(!d)return;
+  const i=+d.dataset.i;
+  if(chooser){const k=chooser.cand.indexOf(i);if(k>=0){chooser.k=k;showCur()}return}
+  toggle(i);
+};
+$('undo').onclick=()=>{const i=undo.pop();if(i!==undefined){rows[i].m=false;upd(i);saveMarks();focusRow(i);$('msg').textContent='Đã hoàn tác: '+rows[i].t}};
+$('clr').onclick=()=>{
+  if(!rows.length||!confirm('Xóa toàn bộ đánh dấu của cột này?'))return;
+  rows.forEach((x,i)=>{x.m=false;rowEl(i).classList.remove('ok')});undo=[];count();saveMarks();
+};
+$('exp').onclick=async()=>{
+  if(!ws)return;
+  const c=+$('col').value;
+  rows.forEach(x=>{if(x.m)ws.getRow(x.r).getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'}}});
+  const out=await wb.xlsx.writeBuffer();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=fileName+'_da-do.xlsx';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+
+/* ---------- so khớp ---------- */
+function lev(a,b,k){
+  if(Math.abs(a.length-b.length)>k)return 99;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const c=[i];
+    for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    p=c;
+  }
+  return p[b.length];
+}
+function find(n){
+  const tol=+$('tol').value;let best=99,cand=[];
+  rows.forEach((x,i)=>{
+    const d=x.n===n?0:lev(n,x.n,tol);
+    if(d<best){best=d;cand=[i]}else if(d===best&&d<99)cand.push(i);
+  });
+  return best>tol?null:{cand,d:best};
+}
+function handle(t){
+  const n=norm(t);if(!n)return;
+  const f=find(n);
+  if(!f)return halt('nf',`KHÔNG CÓ: “${t}”`);
+  const c=f.cand;
+  if(c.length>1)return halt('multi',`“${rows[c[0]].t}” có ${c.length} dòng trùng tên. Chọn đúng dòng:`,c);
+  const i=c[0];
+  if(rows[i].m)return halt('dup',`ĐÃ CÓ (trùng): ${rows[i].t}`,c);
+  toggle(i);play('ok');focusRow(i);
+  $('msg').textContent=`Đã đánh dấu: ${rows[i].t}`+(f.d?` (gần đúng, nghe được “${t}”)`:'');
+}
+
+/* ---------- bảng tạm dừng / chọn dòng ---------- */
+function halt(kind,text,cand){
+  paused=true;clearTimeout(timer);abortRec();play(kind);
+  chooser=cand&&cand.length>1?{cand,k:0}:null;
+  $('sheet').className=kind;$('sheet').style.display='flex';$('stxt').textContent=text;
+  $('nav').style.display=chooser?'flex':'none';$('pick').style.display=chooser?'block':'none';
+  $('skip').textContent=chooser?'Bỏ qua':'Tiếp tục';
+  document.body.classList.add('sheeted');$('go').textContent='Đang tạm dừng';
+  if(chooser){cand.forEach(i=>rowEl(i).classList.add('cand'));showCur()}
+  else if(cand){const el=rowEl(cand[0]);focusRow(cand[0]);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500)}
+}
+function showCur(){
+  document.querySelectorAll('#list .cur').forEach(e=>e.classList.remove('cur'));
+  const i=chooser.cand[chooser.k],x=rows[i];
+  rowEl(i).classList.add('cur');focusRow(i);
+  $('ninfo').innerHTML=`<b>Dòng ${chooser.k+1}/${chooser.cand.length}</b> · Excel dòng ${x.r}${x.x?'<br>'+esc(x.x):''}${x.m?'<br>(đã đánh dấu)':''}`;
+  $('pick').textContent=x.m?'Bỏ đánh dấu dòng này':'Đánh dấu dòng này';
+}
+function step(d){if(!chooser)return;const n=chooser.cand.length;chooser.k=(chooser.k+d+n)%n;showCur()}
+function closeSheet(){
+  document.querySelectorAll('#list .cand,#list .cur').forEach(e=>e.classList.remove('cand','cur'));
+  chooser=null;$('sheet').style.display='none';document.body.classList.remove('sheeted');
+}
+function resume(){
+  if(!paused)return;
+  closeSheet();paused=false;buf=prefix='';$('heard').textContent='';$('go').textContent='Dừng nghe';
+  setTimeout(startRec,300);
+}
+function pick(){
+  if(!chooser)return;
+  const i=chooser.cand[chooser.k];toggle(i);
+  if(rows[i].m){play('ok');$('msg').textContent=`Đã đánh dấu: ${rows[i].t} (Excel dòng ${rows[i].r})`}
+  else $('msg').textContent=`Đã bỏ đánh dấu: ${rows[i].t} (Excel dòng ${rows[i].r})`;
+  resume();
+}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('pick').onclick=pick;$('skip').onclick=resume;
+addEventListener('keydown',e=>{
+  if(!paused)return;
+  if(chooser){
+    if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+    else if(e.key==='Enter')pick();else if(e.code==='Space')resume();else return;
+  }else if(e.code==='Space'||e.key==='Enter')resume();else return;
+  e.preventDefault();
+});
+
+/* ---------- nhận dạng giọng nói ---------- */
+function abortRec(){if(rec){rec.onresult=rec.onend=rec.onerror=null;try{rec.abort()}catch{}rec=null}}
+function startRec(){
+  if(!running||paused)return;
+  abortRec();
+  const r=rec=new SR();
+  r.lang='vi-VN';r.interimResults=true;
+  r.continuous=!MOBILE;            /* điện thoại: mỗi phiên 1 lượt, tránh lỗi lặp chữ */
+  r.onresult=e=>{
+    let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';
+    buf=(prefix+' '+t).trim();$('heard').textContent=buf;
+    clearTimeout(timer);
+    if(buf)timer=setTimeout(commit,Math.max(.5,+$('N').value||2)*1000);
+  };
+  r.onend=()=>{
+    prefix=buf;rec=null;
+    const quick=Date.now()-t0<600;     /* kết thúc quá nhanh → chờ lâu hơn để khỏi lặp vòng */
+    if(running&&!paused)setTimeout(startRec,quick?900:200);
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){stop();alert('Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này.')}
+    else if(e.error==='audio-capture'){stop();alert('Không tìm thấy micro.')}
+    else if(e.error==='network')$('msg').textContent='Mất mạng – nhận dạng giọng nói cần Internet.';
+  };
+  t0=Date.now();
+  try{r.start()}catch{}
+}
+function commit(){
+  const t=buf;buf=prefix='';
+  abortRec();
+  handle(t);
+  if(running&&!paused)setTimeout(startRec,MOBILE?500:350);
+}
+async function lock(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}}catch{}}
+function stop(){
+  running=false;paused=false;clearTimeout(timer);abortRec();buf=prefix='';closeSheet();
+  $('go').textContent='Bắt đầu nghe';
+  if(wl){wl.release().catch(()=>{});wl=null}
+}
+$('go').onclick=()=>{
+  if(running){stop();return}
+  if(!SR){alert('Trình duyệt không hỗ trợ nhận dạng giọng nói. Hãy dùng Chrome (Android/máy tính) hoặc Edge.');return}
+  if(!rows.length){alert('Hãy chọn file Excel và cột dò tên trước.');return}
+  audio();running=true;$('go').textContent='Dừng nghe';$('heard').textContent='';
+  $('setup').open=false;lock();startRec();
+};
+/* quay lại trang sau khi khóa màn hình / chuyển app */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&running){lock();if(!paused&&!rec)startRec()}
+});
+if(!SR)$('msg').innerHTML='<span class="warn">Trình duyệt này không hỗ trợ nhận dạng giọng nói. Hãy mở bằng Chrome hoặc Edge.</span>';
+else if(/iPhone|iPad|iPod/.test(UA))$('msg').textContent='iPhone/iPad: nhận dạng giọng nói trên trình duyệt kém ổn định. Nên dùng điện thoại Android + Chrome.';
+</script>
+</body>
+</html>
