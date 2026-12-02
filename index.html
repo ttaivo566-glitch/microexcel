@@ -208,7 +208,12 @@ $('clr').onclick=()=>{
 $('exp').onclick=async()=>{
   if(!ws)return;
   const c=+$('col').value;
-  rows.forEach(x=>{if(x.m)ws.getRow(x.r).getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'}}});
+  /* Mỗi ô phải có đối tượng style riêng, nếu không các ô dùng chung kiểu sẽ bị tô theo */
+  rows.forEach(x=>{
+    if(!x.m)return;
+    const cell=ws.getRow(x.r).getCell(c);
+    cell.style=Object.assign({},cell.style,{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'},bgColor:{indexed:64}}});
+  });
   const out=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
