@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <main>
 <details id="setup" open>
-  <summary>Cài đặt</summary>
+  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-b: tô từng ô</small></summary>
   <div class="grid">
     <label>File Excel (.xlsx)<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
     <label>Sheet<select id="sheet"></select></label>
@@ -208,17 +208,22 @@ $('clr').onclick=()=>{
 $('exp').onclick=async()=>{
   if(!ws)return;
   const c=+$('col').value;
-  /* Mỗi ô phải có đối tượng style riêng, nếu không các ô dùng chung kiểu sẽ bị tô theo */
+  /* Mỗi ô đã dò được sao chép style hoàn toàn riêng (deep copy) rồi mới tô,
+     nếu không các ô dùng chung kiểu định dạng sẽ bị tô theo */
+  let n=0;
   rows.forEach(x=>{
     if(!x.m)return;
     const cell=ws.getRow(x.r).getCell(c);
-    cell.style=Object.assign({},cell.style,{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'},bgColor:{indexed:64}}});
+    const st=JSON.parse(JSON.stringify(cell.style||{}));
+    st.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'},bgColor:{indexed:64}};
+    cell.style=st;n++;
   });
   const out=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=fileName+'_da-do.xlsx';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('msg').textContent=`Đã xuất file: tô xanh đúng ${n} ô (bằng số đã dò).`;
 };
 
 /* ---------- so khớp ---------- */
