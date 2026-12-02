@@ -18,7 +18,7 @@ header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid v
 #heard{min-height:26px;font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
 #msg{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 main{max-width:900px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
-body.sheeted main{padding-bottom:60vh}
+body.sheeted main{padding-bottom:66vh}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
@@ -48,12 +48,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .row.cur .arr{visibility:visible}
 .row.flash{outline:3px solid var(--dup);outline-offset:-3px}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;display:none;flex-direction:column;gap:10px;color:#fff;
-  padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004;max-height:55vh;overflow:auto}
+  padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004;max-height:64vh;overflow:auto}
 #sheet.dup{background:var(--dup)}#sheet.nf{background:var(--nf)}#sheet.multi{background:var(--multi)}
 #stxt{font-size:18px;font-weight:700;overflow-wrap:anywhere}
-#nav{display:none;align-items:center;gap:8px}
-#nav button{background:#fff;color:var(--ink);min-width:56px;font-size:22px;padding:6px 10px}
-#ninfo{flex:1;text-align:center;font-size:15px;overflow-wrap:anywhere}
+#cands{display:none;flex-direction:column;gap:6px;overflow:auto;max-height:34vh;position:relative}
+.cd{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:2px solid #fff6;background:#ffffff1f;cursor:pointer;flex:none}
+.cd .no{min-width:40px;font-size:13px;opacity:.85}
+.cd .nm{display:flex;flex-direction:column;min-width:0;flex:1}
+.cd .nm b{font-weight:700;overflow-wrap:anywhere}
+.cd .nm small{opacity:.9;overflow-wrap:anywhere}
+.cd .go{font-size:24px;font-weight:700;opacity:.55}
+.cd.sel{background:#fff;color:var(--ink);border-color:#fff}
+.cd.sel .go{opacity:1;color:var(--multi)}
 .acts{display:flex;gap:8px}.acts button{flex:1;background:#fff;color:var(--ink)}
 #pick{display:none}
 .warn{color:var(--nf);font-weight:600}
@@ -68,13 +74,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <main>
 <details id="setup" open>
-  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-b: tô từng ô</small></summary>
+  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-c: bảng phụ + 2 cột phụ</small></summary>
   <div class="grid">
     <label>File Excel (.xlsx)<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
     <label>Sheet<select id="sheet"></select></label>
     <label>Dòng tiêu đề<input type="number" id="hdr" min="1" value="1" inputmode="numeric"></label>
     <label>Cột dò tên<select id="col"></select></label>
-    <label>Cột phụ để phân biệt người trùng tên (vd: ngày sinh)<select id="xcol"></select></label>
+    <label>Cột phụ 1 (hiện khi trùng tên, vd: ngày sinh)<select id="xcol"></select></label>
+    <label>Cột phụ 2 (hiện khi trùng tên, vd: địa chỉ)<select id="xcol2"></select></label>
     <label>Ngắt N giây thì chốt 1 tên<input type="number" id="N" min="0.5" max="10" step="0.5" value="2" inputmode="decimal"></label>
     <label>Cho phép sai khác (ký tự)
       <select id="tol"><option value="0">0 – khớp chính xác</option><option value="1">1 – gần đúng</option><option value="2">2 – rộng</option></select></label>
@@ -99,7 +106,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div id="sheet" role="alertdialog">
   <div id="stxt"></div>
-  <div id="nav"><button id="prev" aria-label="Dòng trước">◀</button><div id="ninfo"></div><button id="next" aria-label="Dòng sau">▶</button></div>
+  <div id="cands"></div>
   <div class="acts"><button id="pick"></button><button id="skip">Tiếp tục</button></div>
 </div>
 
@@ -159,27 +166,27 @@ $('file').onchange=async e=>{
   pickSheet();
 };
 $('sheet').onchange=pickSheet;$('hdr').onchange=pickSheet;
-$('col').onchange=build;$('xcol').onchange=build;
+$('col').onchange=build;$('xcol').onchange=build;$('xcol2').onchange=build;
 
 function pickSheet(){
   ws=wb.worksheets[+$('sheet').value];
   const h=+$('hdr').value||1;
-  $('col').innerHTML='';$('xcol').innerHTML='';
-  $('xcol').add(new Option('(không dùng)',0));
+  $('col').innerHTML='';$('xcol').innerHTML='';$('xcol2').innerHTML='';
+  $('xcol').add(new Option('(không dùng)',0));$('xcol2').add(new Option('(không dùng)',0));
   for(let i=1;i<=ws.columnCount;i++){
     const lb=`${ws.getColumn(i).letter} – ${ws.getRow(h).getCell(i).text||'(trống)'}`;
-    $('col').add(new Option(lb,i));$('xcol').add(new Option(lb,i));
+    $('col').add(new Option(lb,i));$('xcol').add(new Option(lb,i));$('xcol2').add(new Option(lb,i));
   }
   build();
 }
 function build(){
   rows=[];undo=[];
-  const h=+$('hdr').value||1,c=+$('col').value,xc=+$('xcol').value,marks=loadMarks();
+  const h=+$('hdr').value||1,c=+$('col').value,xc=+$('xcol').value,xc2=+$('xcol2').value,marks=loadMarks();
   for(let r=h+1;r<=ws.rowCount;r++){
     const row=ws.getRow(r),t=row.getCell(c).text.trim();
-    if(t)rows.push({r,t,n:norm(t),x:xc?row.getCell(xc).text.trim():'',m:marks.has(r)});
+    if(t)rows.push({r,t,n:norm(t),x:xc?row.getCell(xc).text.trim():'',x2:xc2?row.getCell(xc2).text.trim():'',m:marks.has(r)});
   }
-  $('list').innerHTML=rows.map((x,i)=>`<div class="row${x.m?' ok':''}" data-i="${i}"><i class="arr">➜</i><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${x.x?`<small>${esc(x.x)}</small>`:''}</div></div>`).join('');
+  $('list').innerHTML=rows.map((x,i)=>`<div class="row${x.m?' ok':''}" data-i="${i}"><i class="arr">➜</i><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${info(x)?`<small>${esc(info(x))}</small>`:''}</div></div>`).join('');
   count();
 }
 const rowEl=i=>$('list').children[i];
@@ -258,21 +265,32 @@ function handle(t){
 }
 
 /* ---------- bảng tạm dừng / chọn dòng ---------- */
+const info=x=>[x.x,x.x2].filter(Boolean).join(' · ');
 function halt(kind,text,cand){
   paused=true;clearTimeout(timer);abortRec();play(kind);
-  chooser=cand&&cand.length>1?{cand,k:0}:null;
+  chooser=cand?{cand,k:0,pick:cand.length>1}:null;
   $('sheet').className=kind;$('sheet').style.display='flex';$('stxt').textContent=text;
-  $('nav').style.display=chooser?'flex':'none';$('pick').style.display=chooser?'block':'none';
-  $('skip').textContent=chooser?'Bỏ qua':'Tiếp tục';
+  $('pick').style.display=chooser&&chooser.pick?'block':'none';
+  $('skip').textContent=chooser&&chooser.pick?'Bỏ qua':'Tiếp tục';
   document.body.classList.add('sheeted');$('go').textContent='Đang tạm dừng';
-  if(chooser){cand.forEach(i=>rowEl(i).classList.add('cand'));showCur()}
-  else if(cand){const el=rowEl(cand[0]);focusRow(cand[0]);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500)}
+  if(chooser){
+    $('cands').style.display='flex';
+    $('cands').innerHTML=cand.map((i,k)=>{
+      const x=rows[i],tx=[info(x),x.m?'đã đánh dấu':''].filter(Boolean).join(' · ');
+      return `<div class="cd" data-k="${k}"><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${tx?`<small>${esc(tx)}</small>`:''}</div><span class="go">➜</span></div>`;
+    }).join('');
+    cand.forEach(i=>rowEl(i).classList.add('cand'));
+    showCur();
+  }else $('cands').style.display='none';
 }
 function showCur(){
   document.querySelectorAll('#list .cur').forEach(e=>e.classList.remove('cur'));
   const i=chooser.cand[chooser.k],x=rows[i];
   rowEl(i).classList.add('cur');focusRow(i);
-  $('ninfo').innerHTML=`<b>Dòng ${chooser.k+1}/${chooser.cand.length}</b> · Excel dòng ${x.r}${x.x?'<br>'+esc(x.x):''}${x.m?'<br>(đã đánh dấu)':''}`;
+  const box=$('cands');
+  [...box.children].forEach((e,k)=>e.classList.toggle('sel',k===chooser.k));
+  const el=box.children[chooser.k];
+  if(el)box.scrollTop=el.offsetTop-(box.clientHeight-el.offsetHeight)/2;
   $('pick').textContent=x.m?'Bỏ đánh dấu dòng này':'Đánh dấu dòng này';
 }
 function step(d){if(!chooser)return;const n=chooser.cand.length;chooser.k=(chooser.k+d+n)%n;showCur()}
@@ -286,18 +304,18 @@ function resume(){
   setTimeout(startRec,300);
 }
 function pick(){
-  if(!chooser)return;
+  if(!chooser||!chooser.pick)return;
   const i=chooser.cand[chooser.k];toggle(i);
   if(rows[i].m){play('ok');$('msg').textContent=`Đã đánh dấu: ${rows[i].t} (Excel dòng ${rows[i].r})`}
   else $('msg').textContent=`Đã bỏ đánh dấu: ${rows[i].t} (Excel dòng ${rows[i].r})`;
   resume();
 }
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('cands').onclick=e=>{const d=e.target.closest('.cd');if(!d||!chooser)return;chooser.k=+d.dataset.k;showCur()};
 $('pick').onclick=pick;$('skip').onclick=resume;
 addEventListener('keydown',e=>{
   if(!paused)return;
-  if(chooser){
-    if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+  if(chooser&&chooser.pick){
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')step(1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')step(-1);
     else if(e.key==='Enter')pick();else if(e.code==='Space')resume();else return;
   }else if(e.code==='Space'||e.key==='Enter')resume();else return;
   e.preventDefault();
