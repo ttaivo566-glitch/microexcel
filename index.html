@@ -6,112 +6,351 @@
 <title>Dò danh sách bằng giọng nói</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#17302b;--mute:#5d726d;--line:#d5e0dd;--acc:#0f766e;--ok:#bdf0c8;--okink:#0b5a22;--dup:#b45309;--nf:#b91c1c;--multi:#1d4ed8}
+:root{--bg:#eef3f2;--card:#fff;--ink:#16302b;--mute:#5d726d;--line:#d9e4e1;--soft:#e6eeec;--acc:#0f766e;--acc2:#0b5f58;
+--ok:#c6f1d0;--okink:#0b5a22;--dup:#b45309;--nf:#b91c1c;--multi:#1d4ed8;--amber:#f59e0b;--amberbg:#fff3cf;
+--nfbg:#fde2e2;--warnbg:#ffe9c7;--warnink:#7a3d00;--bluebg:#eef3ff;--shadow:0 1px 2px #0b2a2514,0 6px 18px #0b2a2510}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1917;--card:#14241f;--ink:#e3f0ec;--mute:#93aaa4;--line:#243a34;--soft:#1d332d;
+--ok:#1f5a35;--okink:#c8f7d6;--amberbg:#4a3a12;--nfbg:#4a1f1f;--warnbg:#4a3512;--warnink:#ffd8a0;--bluebg:#162547;--shadow:0 1px 2px #0008}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{touch-action:manipulation}
-body{margin:0;font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);overscroll-behavior-y:contain}
-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+html{touch-action:manipulation;color-scheme:light dark}
+body{margin:0;font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);overscroll-behavior-y:contain}
+[hidden]{display:none!important}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-.2px}
+.mute,small{color:var(--mute)}
+button,input,select{font:inherit}
+button{border:0;border-radius:12px;padding:10px 16px;min-height:46px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;transition:transform .08s,background .15s}
+button:hover{background:var(--acc2)}button:active{transform:scale(.97)}
+button.alt{background:var(--soft);color:var(--ink)}button.alt:hover{background:var(--line)}
+button:disabled{opacity:.45;pointer-events:none}
+input,select{padding:9px 11px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+input[type=range]{accent-color:var(--acc);padding:0}
+:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)}
+/* ---- thanh trên cố định ---- */
+header{position:sticky;top:0;z-index:6;color:#fff;background:linear-gradient(135deg,#0f766e,#0b4f4a);box-shadow:0 4px 18px #0b2a2540;padding:calc(10px + env(safe-area-inset-top)) 14px 12px}
 .in{max-width:900px;margin:0 auto}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#cnt{margin-left:auto;font-weight:700;font-size:17px}
-#heard{min-height:26px;font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
-#msg{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-main{max-width:900px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
-body.sheeted main{padding-bottom:66vh}
-details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
-summary{font-weight:600;cursor:pointer;min-height:32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
-label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
-label.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
-input,select,button{font:inherit}
-input,select{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
-input[type=checkbox]{width:22px;min-height:22px}
-button{border:0;border-radius:8px;padding:10px 14px;min-height:46px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
-button.alt{background:#e4ecea;color:var(--ink)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7dd3c8;outline-offset:1px}
+.hbrand{display:flex;align-items:center;gap:10px}.hbrand>div:first-child{flex:1;min-width:0}
+.ttl{font-weight:700;font-size:17px;line-height:1.2}.sub{font-size:13px;opacity:.88}
+.hr{display:flex;align-items:center;gap:8px}
+.pill{background:#ffffff26;border-radius:99px;padding:4px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+.ghost{background:#ffffff1f;color:#fff;min-height:38px;padding:6px 12px;font-size:14px}.ghost:hover{background:#ffffff38}
+#chg{display:none}body[data-m] #chg{display:inline-block}
+.hctl{margin-top:10px}#go{width:100%;background:#fff;color:#0b4f4a;min-height:50px;font-size:17px}#go:hover{background:#e6fffb}
+body:not([data-m="A"]) .hctl{display:none}
+.hrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+#heard{flex:1;min-width:0;min-height:26px;font-size:19px;font-weight:600;overflow-wrap:anywhere}
+body[data-m="C"] #heard{display:none}
+#q{flex:1 1 auto;width:auto;min-width:0;background:#fff;color:#16302b;border:0;font-size:17px;border-radius:12px}
+body:not([data-m="C"]) #q,body:not([data-m="C"]) #sbar{display:none}
+#sbar{display:flex;gap:6px;align-items:center;margin-top:8px}
+#scnt{flex:1;min-width:0;font-weight:600;font-size:15px}#scnt.none{color:#ffd1d1}
+#sbar button,#hnav button{min-height:40px;padding:6px 12px}
+#sbar .alt,#hbar .alt{background:#ffffff26;color:#fff}
+#smark{background:#fff;color:#0b4f4a}
+#msg{font-size:13px;opacity:.92;margin-top:6px;overflow-wrap:anywhere}#msg:empty{display:none}
+/* thanh báo trùng / không có / nhiều dòng (giống thanh tìm kiếm) */
+#hbar{margin-top:10px;border-radius:14px;padding:12px;background:#ffffff1f;border:2px solid #ffffff55}
+#hbar.dup{background:var(--dup)}#hbar.nf{background:var(--nf)}#hbar.multi{background:var(--multi)}
+#hmsg{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+#hinfo{margin-top:4px;font-size:14px;overflow-wrap:anywhere}#hinfo:empty{display:none}
+.hact{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#hnav{display:flex;gap:6px;align-items:center;flex:1 1 auto;flex-wrap:wrap}
+#hcnt{font-weight:700;min-width:62px}
+#hpick,#hskip{background:#fff;color:#16302b;min-height:40px;padding:6px 14px}
+/* ---- nội dung ---- */
+main{max-width:900px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+summary{font-weight:700;cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}summary::before{content:'⚙️'}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:8px 0 12px}
 .snd{display:flex;gap:6px;align-items:end}.snd label{flex:1}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.tools button{flex:1 1 140px}
-#list{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.row{display:flex;gap:8px;align-items:center;padding:12px 10px;border-bottom:1px solid #edf2f1;cursor:pointer}
-.row .arr{visibility:hidden;width:20px;color:var(--multi);font-weight:700;flex:none}
-.row .no{color:var(--mute);min-width:38px;text-align:right;font-size:13px;flex:none}
-.row .nm{display:flex;flex-direction:column;min-width:0}
-.row .nm b{font-weight:600;overflow-wrap:anywhere}
-.row .nm small{color:var(--mute);overflow-wrap:anywhere}
-.row.ok{background:var(--ok);color:var(--okink)}
-.row.ok .nm small,.row.ok .no{color:#2f7a45}
-.row.cand{outline:2px dashed var(--multi);outline-offset:-2px}
-.row.cur{outline:3px solid var(--multi);outline-offset:-3px;background:#e0e9ff}
-.row.cur.ok{background:#a8e6b8}
-.row.cur .arr{visibility:visible}
-.row.flash{outline:3px solid var(--dup);outline-offset:-3px}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;display:none;flex-direction:column;gap:10px;color:#fff;
-  padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004;max-height:64vh;overflow:auto}
-#sheet.dup{background:var(--dup)}#sheet.nf{background:var(--nf)}#sheet.multi{background:var(--multi)}
-#stxt{font-size:18px;font-weight:700;overflow-wrap:anywhere}
-#cands{display:none;flex-direction:column;gap:6px;overflow:auto;max-height:34vh;position:relative}
-.cd{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:2px solid #fff6;background:#ffffff1f;cursor:pointer;flex:none}
-.cd .no{min-width:40px;font-size:13px;opacity:.85}
-.cd .nm{display:flex;flex-direction:column;min-width:0;flex:1}
-.cd .nm b{font-weight:700;overflow-wrap:anywhere}
-.cd .nm small{opacity:.9;overflow-wrap:anywhere}
-.cd .go{font-size:24px;font-weight:700;opacity:.55}
-.cd.sel{background:#fff;color:var(--ink);border-color:#fff}
-.cd.sel .go{opacity:1;color:var(--multi)}
-.acts{display:flex;gap:8px}.acts button{flex:1;background:#fff;color:var(--ink)}
-#pick{display:none}
+.sec{font-size:15px;margin:6px 2px 10px;color:var(--mute);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-height:136px;transition:transform .12s,border-color .15s}
+.tile:hover{background:var(--card);border-color:var(--acc);transform:translateY(-2px)}
+.tile .ico{font-size:28px;width:54px;height:54px;border-radius:15px;background:var(--soft);display:grid;place-items:center;margin-bottom:6px}
+.tile b{font-size:17px}.tile small{font-size:14px;font-weight:400}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:var(--shadow)}
+.panel h2{font-size:16px;margin:0 0 8px}
+.pgrid{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:720px){.pgrid{grid-template-columns:280px 1fr}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools button{flex:1 1 140px}
+#list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.row:last-child{border-bottom:0}
+.row .arr{visibility:hidden;width:20px;color:var(--dup);font-weight:700;flex:none}
+.row .no{color:var(--mute);min-width:40px;text-align:right;font-size:13px;flex:none}
+.row .nm{display:flex;flex-direction:column;min-width:0}.row .nm b{font-weight:600;overflow-wrap:anywhere}.row .nm small{overflow-wrap:anywhere}
+.row.ok{background:var(--ok);color:var(--okink)}.row.ok .nm small,.row.ok .no{color:inherit;opacity:.8}
+.row.hit,.row.cand{box-shadow:inset 5px 0 0 var(--amber)}
+.row.hcur,.row.cur{outline:3px solid var(--amber);outline-offset:-3px;background:var(--amberbg)}
+.row.hcur.ok,.row.cur.ok{background:var(--ok)}
+.row.hcur .arr,.row.cur .arr{visibility:visible}
+/* ---- màn hình đầu, ghép nối ---- */
+.startbox{max-width:560px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 16px}
+.big{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.big button{flex:1 1 240px;min-height:92px;font-size:18px;border-radius:18px;text-align:left;padding:16px 18px}
+.big small{display:block;font-weight:400;font-size:13px;opacity:.88;color:inherit}
+.brow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.brow>*{flex:1 1 auto}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:600}
+.chip.on{background:var(--ok);color:var(--okink)}.chip.off{background:var(--nfbg);color:var(--nf)}
+#qr{text-align:center}#qr img{width:min(260px,100%);height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:12px;background:#fff;padding:4px}
+.code{font:700 17px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;text-align:center;word-break:break-all;margin:8px 0}
+.di{display:flex;gap:8px;padding:3px 0;font-size:14px}.di i{font-style:normal;font-weight:700;width:18px;flex:none}
+.di.ok i{color:var(--okink)}.di.bad i,.di.bad small{color:var(--nf)}.di.wait i{color:var(--dup)}
+.log{max-height:200px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0f1f1c;color:#cfe9e3;border-radius:10px;padding:8px;margin-top:8px}
+.ln.in{color:#9be7ff}.ln.out{color:#ffe08a}.ln.bad{color:#ff9b9b}.ln.ok{color:#9dffb0}
+/* ---- thiết bị làm mic ---- */
+#mic{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+#mbtn{min-height:56px;font-size:18px}
+#mheard{font-size:20px;font-weight:700;min-height:30px;margin-top:10px;overflow-wrap:anywhere}
+#mres{font-size:18px;font-weight:700;padding:14px;border-radius:14px;background:var(--soft);margin-top:8px;overflow-wrap:anywhere}
+#mres.ok{background:var(--ok);color:var(--okink)}#mres.dup{background:var(--warnbg);color:var(--warnink)}#mres.nf{background:var(--nfbg);color:var(--nf)}
+#mdup{margin-top:12px;border:2px solid var(--multi);border-radius:14px;padding:10px;background:var(--bluebg)}
+#mcands{display:flex;flex-direction:column;gap:6px;max-height:36vh;overflow:auto;margin-bottom:8px}
+.mc{display:flex;gap:8px;align-items:center;padding:9px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.mc.sel{border-color:var(--multi);background:var(--bluebg)}.mc .ar{width:20px;color:var(--multi);font-weight:700}
+.mc .no{font-size:12px;color:var(--mute);min-width:56px}.mc .nm{display:flex;flex-direction:column;min-width:0}
 .warn{color:var(--nf);font-weight:600}
+
+/* ===== v3: giao diện chuyên nghiệp ===== */
+:root{--mk:#92d050;--mkink:#16302b;--r:16px;--acc3:#14b8a6}
+body{background:radial-gradient(900px 320px at 50% -120px,#5eead433,transparent),var(--bg);font-feature-settings:"tnum"}
+header{background:radial-gradient(900px 220px at 0 -40%,#2dd4bf55,transparent),linear-gradient(135deg,#0f766e,#0a4540)}
+button:not(.alt):not(.ghost):not(.tile):not(.tab):not(.sw-color){box-shadow:0 1px 0 #ffffff2e inset,0 3px 10px #0f766e30}
+#hbar button,#sbar button,#go,#hpick,#hskip,#smark{box-shadow:none}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 4px #0d948830;outline:0}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2393aaa4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:12px}
+.row.ok{background:var(--mk);color:var(--mkink)}
+.row.hcur.ok,.row.cur.ok{background:var(--mk)}
+.row.ok::after{content:'✓';margin-left:auto;font-weight:800;padding-left:10px}
+.row:hover{background:var(--soft)}.row.ok:hover{filter:brightness(.96)}
+.tile{position:relative;overflow:hidden}
+.tile .ico{background:linear-gradient(135deg,#ccfbf1,#99f6e4);box-shadow:0 2px 8px #14b8a633}
+.tile::after{content:'→';position:absolute;right:18px;top:20px;font-size:20px;color:var(--mute);transition:transform .15s,color .15s}
+.tile:hover::after{transform:translateX(4px);color:var(--acc)}
+.big button.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+.ver{font-size:12px;color:var(--mute);margin:14px 0 0;text-align:center}
+/* cài đặt */
+#setup{padding:0;overflow:hidden;border-radius:18px}
+#setup>summary{padding:14px 16px;gap:10px;min-height:54px}#setup>summary::before{content:none}
+#setup>summary::after{content:'›';margin-left:6px;font-size:22px;color:var(--mute);transform:rotate(90deg);transition:transform .2s}
+#setup[open]>summary::after{transform:rotate(-90deg)}
+#setup>summary .stt{font-weight:700}
+.sumline{margin-left:auto;font-size:13px;color:var(--mute);font-weight:500;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbody{padding:0 16px 16px;border-top:1px solid var(--line)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:14px;margin:14px 0;overflow:auto}
+.tab{flex:1 1 auto;white-space:nowrap;background:transparent;color:var(--mute);min-height:38px;padding:6px 12px;border-radius:10px;font-size:14px}
+.tab:hover{background:transparent;color:var(--ink)}.tab.on{background:var(--card);color:var(--acc2);box-shadow:var(--shadow)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.fld>b{font-size:14px;color:var(--ink)}.fld>small{font-size:12.5px;line-height:1.4}
+.filebox{position:relative;display:flex;align-items:center;gap:12px;padding:16px;border:2px dashed var(--line);border-radius:16px;cursor:pointer;background:var(--soft);transition:border-color .15s,background .15s;margin-bottom:16px;color:var(--ink);font-size:15px}
+.filebox:hover,.filebox.drag{border-color:var(--acc);background:var(--card)}.filebox.has{border-style:solid;border-color:var(--acc)}
+.filebox .fi{font-size:26px}.filebox b{display:block;overflow-wrap:anywhere}.filebox small{display:block}
+#file{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:46px;flex:none;padding:0;font-size:22px}
+.stepper input{text-align:center;font-weight:700;font-size:18px;min-width:0}.stepper .unit{color:var(--mute);font-size:14px}
+.seg{display:flex;background:var(--soft);padding:4px;border-radius:14px;gap:4px}
+.seg button{flex:1;min-height:42px;padding:6px 8px;background:transparent;color:var(--mute);font-size:14px;box-shadow:none}
+.seg button:hover{background:transparent;color:var(--ink)}.seg button.on{background:var(--card);color:var(--acc2);box-shadow:var(--shadow)}
+.sw{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;font-size:15px;color:var(--ink);border-top:1px solid var(--line)}
+.sw small{display:block;font-size:12.5px}
+.sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;min-height:30px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;border:0;padding:0;flex:none}
+.sw input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0004}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{transform:translateX(20px)}
+.vol{display:flex;align-items:center;gap:12px}.vol input{flex:1}.vol output{min-width:44px;text-align:right;font-weight:700}
+.srow{display:flex;align-items:flex-end;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.srow label{flex:1}.srow .dot{width:12px;height:12px;border-radius:50%;margin-bottom:17px;flex:none}
+.srow button{min-height:44px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.sw-color{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);transition:transform .1s}
+.sw-color:hover{transform:scale(1.08)}.sw-color.on{box-shadow:0 0 0 3px var(--acc)}
+input[type=color]{padding:3px;height:46px;width:90px;border-radius:12px;cursor:pointer}
+.prev{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:var(--mk);color:var(--mkink);font-weight:600;margin-top:14px}
+/* cửa sổ nổi */
+#modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#06141270;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);padding:16px}
+.mbox{width:min(420px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 24px 70px #0008;animation:pop .18s ease-out;text-align:center}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.mbox .ic{width:60px;height:60px;border-radius:18px;background:var(--soft);display:grid;place-items:center;font-size:30px;margin:0 auto 12px}
+.mbox h3{margin:0 0 6px;font-size:18px}.mbox p{margin:0 0 18px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
+.mbox .macts{display:flex;gap:10px}.mbox .macts button{flex:1}
+.mbox button.danger{background:var(--nf)}
+@media(max-width:560px){#modal{place-items:end center;padding:0}.mbox{border-radius:24px 24px 0 0;width:100%;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
-<header><div class="in">
-  <div class="bar"><button id="go">Bắt đầu nghe</button><span id="cnt">0 / 0</span></div>
-  <div id="heard"></div>
+<section id="start" class="startbox">
+  <h1>🎙️ Dò danh sách bằng giọng nói</h1>
+  <p class="mute">Thiết bị này dùng để làm gì?</p>
+  <div class="big">
+    <button id="bRecv">📥 Thiết bị NHẬN<small>có file Excel, hiện kết quả dò</small></button>
+    <button id="bMic" class="alt">🎤 Thiết bị làm MIC<small>nói và gửi sang thiết bị nhận</small></button>
+  </div>
+  <div id="micjoin" hidden style="margin-top:14px">
+    <p class="mute" style="margin-top:0">Quét QR trên thiết bị nhận bằng camera là vào thẳng. Hoặc nhập mã 16 ký tự:</p>
+    <div class="brow"><input id="codeIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bjoin">Vào</button></div>
+    <p id="joinErr" class="warn"></p>
+  </div>
+  <p class="ver">Bản 06/12 · giao diện mới</p>
+  <p id="cfgwarn" class="warn" hidden>Chưa dán cấu hình Firebase vào đầu file (chỉ cần cho chế độ điện thoại làm mic).</p>
+</section>
+
+<header id="top" hidden><div class="in">
+  <div class="hbrand">
+    <div><div class="ttl">Dò danh sách</div><div id="mtag" class="sub">Chưa chọn phương thức</div></div>
+    <div class="hr"><span id="cnt" class="pill">0 / 0</span><button class="ghost" id="chg" title="Đổi phương thức">🔄 Đổi</button></div>
+  </div>
+  <div class="hctl"><button id="go">Bắt đầu nghe</button></div>
+  <div class="hrow">
+    <div id="heard"></div>
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="🔎 Gõ tên cần tìm…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Tìm tên trong danh sách">
+  </div>
+  <div id="sbar" hidden>
+    <span id="scnt"></span>
+    <button class="alt" id="sprev" aria-label="Kết quả trước">◀</button>
+    <button class="alt" id="snext" aria-label="Kết quả sau">▶</button>
+    <button id="smark">Tô màu</button>
+    <button class="alt" id="sclr" aria-label="Xóa tìm kiếm">✕</button>
+  </div>
+  <div id="hbar" hidden>
+    <div id="hmsg"></div><div id="hinfo"></div>
+    <div class="hact">
+      <div id="hnav"><span id="hcnt"></span><button class="alt" id="hprev" aria-label="Dòng trước">◀</button><button class="alt" id="hnext" aria-label="Dòng sau">▶</button><button id="hpick">Đánh dấu dòng này</button></div>
+      <button id="hskip">Tiếp tục</button>
+    </div>
+  </div>
   <div id="msg"></div>
 </div></header>
 
-<main>
+<main id="recvMain" hidden>
 <details id="setup" open>
-  <summary>Cài đặt <small style="color:var(--mute);font-weight:400">· bản 02/12-d: khớp một phần</small></summary>
-  <div class="grid">
-    <label>File Excel (.xlsx)<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-    <label>Sheet<select id="sheet"></select></label>
-    <label>Dòng tiêu đề<input type="number" id="hdr" min="1" value="1" inputmode="numeric"></label>
-    <label>Cột dò tên<select id="col"></select></label>
-    <label>Cột phụ 1 (hiện khi trùng tên, vd: ngày sinh)<select id="xcol"></select></label>
-    <label>Cột phụ 2 (hiện khi trùng tên, vd: địa chỉ)<select id="xcol2"></select></label>
-    <label>Ngắt N giây thì chốt 1 tên<input type="number" id="N" min="0.5" max="10" step="0.5" value="2" inputmode="decimal"></label>
-    <label>Kiểu khớp tên
-      <select id="mode"><option value="phrase">Một phần – cụm đọc liền nhau (Minh Anh ⊂ Lê Minh Anh)</option><option value="all">Một phần – đủ các từ, thứ tự bất kỳ (Lê Anh ⊂ Lê Minh Anh)</option><option value="exact">Chỉ khớp toàn bộ ô</option></select></label>
-    <label>Cho phép sai khác (ký tự)
-      <select id="tol"><option value="0">0 – khớp chính xác</option><option value="1">1 – gần đúng</option><option value="2">2 – rộng</option></select></label>
-    <label>Âm lượng<input type="range" id="vol" min="10" max="100" value="80"></label>
-    <label class="chk"><input type="checkbox" id="vib" checked>Rung khi có kết quả (Android)</label>
-  </div>
-  <div class="grid">
-    <div class="snd"><label>Âm: đã đánh dấu<select id="s_ok"></select></label><button class="alt" data-t="ok">Thử</button></div>
-    <div class="snd"><label>Âm: đã có (trùng)<select id="s_dup"></select></label><button class="alt" data-t="dup">Thử</button></div>
-    <div class="snd"><label>Âm: không có<select id="s_nf"></select></label><button class="alt" data-t="nf">Thử</button></div>
-    <div class="snd"><label>Âm: nhiều dòng trùng tên<select id="s_multi"></select></label><button class="alt" data-t="multi">Thử</button></div>
+  <summary><span class="stt">⚙️ Cài đặt</span><span class="sumline" id="sumline">Chưa chọn file Excel</span></summary>
+  <div class="sbody">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="t1">📄 Dữ liệu</button><button class="tab" data-tab="t2">🎯 Nhận dạng</button>
+      <button class="tab" data-tab="t3">🔊 Âm thanh</button><button class="tab" data-tab="t4">🎨 Màu</button>
+    </div>
+    <div class="pane" id="t1">
+      <label class="filebox" id="fbox" for="file"><span class="fi">📄</span><span><b id="fname">Chọn hoặc kéo thả file Excel (.xlsx)</b><small>Dữ liệu chỉ được đọc trên thiết bị này</small></span></label>
+      <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="fgrid">
+        <div class="fld"><b>Sheet</b><select id="sheet"></select></div>
+        <div class="fld"><b>Dòng tiêu đề</b><input type="number" id="hdr" min="1" value="1" inputmode="numeric"></div>
+        <div class="fld"><b>Cột dò tên</b><select id="col"></select></div>
+        <div class="fld"><b>Cột phụ 1</b><select id="xcol"></select><small>Hiện khi trùng tên, ví dụ ngày sinh</small></div>
+        <div class="fld"><b>Cột phụ 2</b><select id="xcol2"></select><small>Hiện khi trùng tên, ví dụ địa chỉ</small></div>
+      </div>
+    </div>
+    <div class="pane" id="t2" hidden>
+      <div class="fld"><b>Ngắt bao lâu thì chốt 1 tên</b>
+        <div class="stepper"><button class="alt" data-step="-0.5" data-for="N" aria-label="Giảm">−</button><input id="N" type="number" min="0.5" max="10" step="0.5" value="1" inputmode="decimal"><button class="alt" data-step="0.5" data-for="N" aria-label="Tăng">＋</button><span class="unit">giây</span></div>
+        <small>Nghỉ đủ số giây này sau khi đọc xong tên, máy mới bắt đầu dò.</small></div>
+      <div class="fld"><b>Kiểu khớp tên</b>
+        <div class="seg" data-for="mode"><button data-v="phrase">Cụm liền nhau</button><button data-v="all">Đủ các từ</button><button data-v="exact">Toàn bộ ô</button></div>
+        <small>“Cụm liền nhau”: Minh Anh khớp Lê Minh Anh. “Đủ các từ”: Lê Anh cũng khớp, thứ tự bất kỳ.</small>
+        <select id="mode" hidden><option value="phrase">phrase</option><option value="all">all</option><option value="exact">exact</option></select></div>
+      <div class="fld"><b>Độ sai khác cho phép (phát âm gần giống)</b>
+        <div class="seg" data-for="tol"><button data-v="0">Chính xác</button><button data-v="1">Gần đúng</button><button data-v="2">Rộng</button></div>
+        <small>Rộng cho phép lệch tối đa 2 ký tự, hữu ích khi máy nghe sai dấu hoặc sai một vài chữ.</small>
+        <select id="tol" hidden><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option></select></div>
+      <label class="sw"><span>Ô tìm kiếm chỉ khớp trọn từ<small>Tắt: khớp ở bất kỳ vị trí nào, như Find trong Word</small></span><input type="checkbox" id="swhole"></label>
+    </div>
+    <div class="pane" id="t3" hidden>
+      <div class="fld"><b>Âm lượng</b><div class="vol"><input type="range" id="vol" min="10" max="100" value="80"><output id="volv">80%</output></div></div>
+      <label class="sw"><span>Rung khi có kết quả<small>Chỉ có tác dụng trên điện thoại Android</small></span><input type="checkbox" id="vib" checked></label>
+      <div class="srow"><i class="dot" style="background:#16a34a"></i><label class="fld" style="margin:0"><b>Đã đánh dấu</b><select id="s_ok"></select></label><button class="alt" data-t="ok">▶ Thử</button></div>
+      <div class="srow"><i class="dot" style="background:#d97706"></i><label class="fld" style="margin:0"><b>Đã có (trùng)</b><select id="s_dup"></select></label><button class="alt" data-t="dup">▶ Thử</button></div>
+      <div class="srow"><i class="dot" style="background:#dc2626"></i><label class="fld" style="margin:0"><b>Không có</b><select id="s_nf"></select></label><button class="alt" data-t="nf">▶ Thử</button></div>
+      <div class="srow"><i class="dot" style="background:#2563eb"></i><label class="fld" style="margin:0"><b>Nhiều dòng trùng tên</b><select id="s_multi"></select></label><button class="alt" data-t="multi">▶ Thử</button></div>
+    </div>
+    <div class="pane" id="t4" hidden>
+      <div class="fld"><b>Màu tô khi đánh dấu</b>
+        <div class="swatches" id="swatches"></div>
+        <small>Màu này dùng cho danh sách trên màn hình và cho các ô trong file Excel khi tải về.</small></div>
+      <div class="fld"><b>Màu tùy chọn</b><input type="color" id="mcolor" value="#92d050"></div>
+      <div class="prev"><span>✓</span><span>Ví dụ một dòng đã đánh dấu</span></div>
+      <div style="margin-top:12px"><button class="alt" id="mkreset">Về màu mặc định</button></div>
+    </div>
+    <p class="ver">Bản 06/12 · giao diện mới</p>
   </div>
 </details>
 
+<section id="picker">
+  <h2 class="sec">Chọn cách tra cứu</h2>
+  <div class="tiles">
+    <button class="tile" data-pick="A"><span class="ico">🎙️</span><b>Giọng nói trực tiếp</b><small>Dùng micro của thiết bị này</small></button>
+    <button class="tile" data-pick="B"><span class="ico">📱</span><b>Điện thoại làm mic</b><small>Nối bằng mã hoặc QR, nói ở điện thoại</small></button>
+    <button class="tile" data-pick="C"><span class="ico">⌨️</span><b>Tìm kiếm thủ công</b><small>Gõ tên rồi chọn dòng trong danh sách</small></button>
+  </div>
+</section>
+<section id="panels" hidden>
+  <div class="panel" id="pA"><h2>🎙️ Giọng nói trực tiếp</h2>
+    <p class="mute" style="margin:0">Bấm <b>Bắt đầu nghe</b> ở thanh trên rồi đọc từng tên, nghỉ N giây giữa các tên. Gặp trùng hoặc không có, máy dừng và báo ở thanh trên.</p></div>
+  <div class="panel" id="pB"><h2>📱 Điện thoại làm mic</h2>
+    <div class="pgrid">
+      <div><div id="qr"></div><div class="code" id="code"></div>
+        <div class="brow"><button class="alt" id="copylink">Chép liên kết</button></div></div>
+      <div><p class="mute" style="margin:0 0 6px">Mở camera điện thoại quét mã QR, hoặc mở trang này trên điện thoại, chọn <b>Thiết bị làm MIC</b> rồi nhập mã.</p>
+        <p style="margin:6px 0"><span class="chip fbchip">Firebase: …</span> <span class="chip" id="cPhoneB">Điện thoại: chưa vào</span></p>
+        <div id="dgR"></div><div class="log" id="blog"></div></div>
+    </div></div>
+  <div class="panel" id="pC"><h2>⌨️ Tìm kiếm thủ công</h2>
+    <p class="mute" style="margin:0">Gõ vào ô tìm ở thanh trên. Chạm vào ô sẽ chọn sẵn toàn bộ nội dung (điện thoại bật luôn bàn phím). Dùng ◀ ▶ để chuyển giữa các kết quả.</p></div>
+</section>
+<div id="work" hidden>
 <div class="tools">
   <button class="alt" id="undo">Hoàn tác tên cuối</button>
-  <button class="alt" id="exp">Tải Excel đã tô xanh</button>
+  <button class="alt" id="exp">Tải Excel đã tô màu</button>
   <button class="alt" id="clr">Xóa đánh dấu</button>
 </div>
 <div id="list"></div>
+</div>
 </main>
 
-<div id="sheet" role="alertdialog">
-  <div id="stxt"></div>
-  <div id="cands"></div>
-  <div class="acts"><button id="pick"></button><button id="skip">Tiếp tục</button></div>
+
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbox"><div class="ic" id="mIcon">ℹ️</div><h3 id="mTitle"></h3><p id="mMsg"></p>
+    <div class="macts"><button class="alt" id="mCancel">Hủy</button><button id="mOk">Đã hiểu</button></div></div>
 </div>
 
+<section id="mic" hidden>
+  <div class="card">
+    <div class="brow"><b>🎤 Thiết bị làm mic</b><span class="chip fbchip">Firebase: …</span><span class="chip" id="cRecv">Máy nhận: chưa thấy</span></div>
+  </div>
+  <div class="card">
+    <div class="brow"><button id="mbtn">🎤 Bắt đầu nghe</button></div>
+    <div class="fld" style="margin:12px 0 0"><b>Ngắt bao lâu thì chốt 1 tên</b><div class="stepper"><button class="alt" data-step="-0.5" data-for="mN" aria-label="Giảm">−</button><input id="mN" type="number" min="0.5" max="10" step="0.5" value="1" inputmode="decimal"><button class="alt" data-step="0.5" data-for="mN" aria-label="Tăng">＋</button><span class="unit">giây</span></div></div>
+    <div id="mheard"></div>
+    <div id="mres">Chưa có kết quả</div>
+    <div id="mdup" hidden>
+      <div id="mcands"></div>
+      <div class="brow"><button class="alt" id="mprev" aria-label="Dòng trước">◀</button><button class="alt" id="mnext" aria-label="Dòng sau">▶</button><button id="mpick">Đánh dấu dòng này</button><button class="alt" id="mskip">Bỏ qua</button></div>
+    </div>
+    <div style="margin-top:10px"><label class="sw"><span>Rung khi có kết quả</span><input type="checkbox" id="mvib" checked></label><label class="sw"><span>Phát âm thanh trên điện thoại<small>Âm chính phát ở máy nhận</small></span><input type="checkbox" id="msnd"></label></div>
+    <div class="brow" style="margin-top:8px"><button class="alt" id="mping">Đo độ trễ (10 lần)</button></div>
+    <p id="mpingout" class="mute" style="margin-bottom:0"></p>
+  </div>
+  <div class="card"><b>Kiểm tra từng bước</b><div id="dgM"></div></div>
+  <div class="card"><b>Nhật ký</b><div class="log" id="mlog"></div></div>
+</section>
+
+<script>
+/* ===== DÁN CẤU HÌNH FIREBASE VÀO ĐÂY (chép từ file test-firebase.html đã chạy được) ===== */
+const FIREBASE_CONFIG={
+ apiKey: "AIzaSyDTs1kFKgpTVEjA5aPxcdOMCVA4XLfbEFY",
+  authDomain: "micro-text.firebaseapp.com",
+  databaseURL: "https://micro-text-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "micro-text",
+  storageBucket: "micro-text.firebasestorage.app",
+  messagingSenderId: "551000986483",
+  appId: "1:551000986483:web:e3a26b70779b76e4caab06"
+};
+</script>
 <script>
 const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -133,6 +372,7 @@ for(const k in DEFAULT){
   s.onchange=()=>{try{localStorage.setItem('snd_'+k,s.value)}catch{}};
 }
 $('mode').value=localStorage.getItem('mode')||'phrase';$('mode').onchange=()=>{try{localStorage.setItem('mode',$('mode').value)}catch{}};
+$('swhole').checked=localStorage.getItem('swhole')==='1';$('swhole').onchange=()=>{try{localStorage.setItem('swhole',$('swhole').checked?'1':'0')}catch{}runSearch()};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>play(b.dataset.t));
 let ctx;
 function audio(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();return ctx}
@@ -162,7 +402,7 @@ function loadMarks(){try{return new Set(JSON.parse(localStorage.getItem(key())||
 $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   wb=new ExcelJS.Workbook();
-  try{await wb.xlsx.load(await f.arrayBuffer())}catch{alert('Không đọc được file. Hãy dùng định dạng .xlsx');return}
+  try{await wb.xlsx.load(await f.arrayBuffer())}catch{dlgAlert('Không đọc được file. Hãy dùng định dạng .xlsx');return}
   fileName=f.name.replace(/\.xlsx$/i,'');
   $('sheet').innerHTML='';
   wb.worksheets.forEach((s,i)=>$('sheet').add(new Option(s.name,i)));
@@ -190,14 +430,15 @@ function build(){
     if(t)rows.push({r,t,n:norm(t),w:norm(t).split(' '),x:xc?row.getCell(xc).text.trim():'',x2:xc2?row.getCell(xc2).text.trim():'',m:marks.has(r)});
   }
   $('list').innerHTML=rows.map((x,i)=>`<div class="row${x.m?' ok':''}" data-i="${i}"><i class="arr">➜</i><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${info(x)?`<small>${esc(info(x))}</small>`:''}</div></div>`).join('');
-  count();
+  count();runSearch();sumUpdate();
 }
 const rowEl=i=>$('list').children[i];
 function upd(i){rowEl(i).classList.toggle('ok',rows[i].m);count()}
 function count(){$('cnt').textContent=`${rows.filter(x=>x.m).length} / ${rows.length}`}
 function focusRow(i){
   const el=rowEl(i);if(!el)return;
-  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-innerHeight*0.3),behavior:'smooth'});
+  const off=Math.max(innerHeight*0.3,$('top').offsetHeight+50);   /* chừa chỗ cho thanh trên */
+  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-off),behavior:'smooth'});
 }
 function toggle(i){
   rows[i].m=!rows[i].m;
@@ -211,8 +452,8 @@ $('list').onclick=e=>{
   toggle(i);
 };
 $('undo').onclick=()=>{const i=undo.pop();if(i!==undefined){rows[i].m=false;upd(i);saveMarks();focusRow(i);$('msg').textContent='Đã hoàn tác: '+rows[i].t}};
-$('clr').onclick=()=>{
-  if(!rows.length||!confirm('Xóa toàn bộ đánh dấu của cột này?'))return;
+$('clr').onclick=async()=>{
+  if(!rows.length||!(await dlgConfirm('Xóa toàn bộ đánh dấu của cột này? Thao tác này không hoàn tác được.',{title:'Xóa đánh dấu',ok:'Xóa',danger:true,icon:'🗑️'})))return;
   rows.forEach((x,i)=>{x.m=false;rowEl(i).classList.remove('ok')});undo=[];count();saveMarks();
 };
 $('exp').onclick=async()=>{
@@ -225,7 +466,7 @@ $('exp').onclick=async()=>{
     if(!x.m)return;
     const cell=ws.getRow(x.r).getCell(c);
     const st=JSON.parse(JSON.stringify(cell.style||{}));
-    st.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'},bgColor:{indexed:64}};
+    st.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+markHex().slice(1).toUpperCase()},bgColor:{indexed:64}};
     cell.style=st;n++;
   });
   const out=await wb.xlsx.writeBuffer();
@@ -233,7 +474,7 @@ $('exp').onclick=async()=>{
   a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=fileName+'_da-do.xlsx';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('msg').textContent=`Đã xuất file: tô xanh đúng ${n} ô (bằng số đã dò).`;
+  $('msg').textContent=`Đã xuất file: tô màu đúng ${n} ô (bằng số đã dò).`;
 };
 
 /* ---------- so khớp ---------- */
@@ -286,47 +527,43 @@ function handle(t){
   const i=c[0];
   if(rows[i].m)return halt('dup',`ĐÃ CÓ (trùng): ${rows[i].t}`,c);
   toggle(i);play('ok');focusRow(i);
-  $('msg').textContent=`Đã đánh dấu: ${rows[i].t}`+(f.part?` (khớp một phần với “${t}”)`:f.d?` (gần đúng, nghe được “${t}”)`:'');
+  const okMsg=`Đã đánh dấu: ${rows[i].t}`+(f.part?` (khớp một phần với “${t}”)`:f.d?` (gần đúng, nghe được “${t}”)`:'');
+  $('msg').textContent=okMsg;report('ok',okMsg);
 }
 
 /* ---------- bảng tạm dừng / chọn dòng ---------- */
 const info=x=>[x.x,x.x2].filter(Boolean).join(' · ');
 function halt(kind,text,cand){
-  paused=true;clearTimeout(timer);abortRec();play(kind);
+  paused=true;repDone=false;clearTimeout(timer);abortRec();play(kind);
   chooser=cand?{cand,k:0,pick:cand.length>1}:null;
-  $('sheet').className=kind;$('sheet').style.display='flex';$('stxt').textContent=text;
-  $('pick').style.display=chooser&&chooser.pick?'block':'none';
-  $('skip').textContent=chooser&&chooser.pick?'Bỏ qua':'Tiếp tục';
-  document.body.classList.add('sheeted');$('go').textContent='Đang tạm dừng';
-  if(chooser){
-    $('cands').style.display='flex';
-    $('cands').innerHTML=cand.map((i,k)=>{
-      const x=rows[i],tx=[info(x),x.m?'đã đánh dấu':''].filter(Boolean).join(' · ');
-      return `<div class="cd" data-k="${k}"><span class="no">${x.r}</span><div class="nm"><b>${esc(x.t)}</b>${tx?`<small>${esc(tx)}</small>`:''}</div><span class="go">➜</span></div>`;
-    }).join('');
-    cand.forEach(i=>rowEl(i).classList.add('cand'));
-    showCur();
-  }else $('cands').style.display='none';
+  const b=$('hbar'),multi=!!(chooser&&chooser.pick);
+  b.className=kind;b.hidden=false;$('hmsg').textContent=text;$('hinfo').textContent='';
+  $('hnav').hidden=!multi;$('hskip').textContent=multi?'Bỏ qua':'Tiếp tục';
+  $('go').textContent='Đang tạm dừng';
+  if(chooser){cand.forEach(i=>rowEl(i).classList.add('cand'));showCur()}
+  report(kind,text,cand);
 }
 function showCur(){
   document.querySelectorAll('#list .cur').forEach(e=>e.classList.remove('cur'));
   const i=chooser.cand[chooser.k],x=rows[i];
   rowEl(i).classList.add('cur');focusRow(i);
-  const box=$('cands');
-  [...box.children].forEach((e,k)=>e.classList.toggle('sel',k===chooser.k));
-  const el=box.children[chooser.k];
-  if(el)box.scrollTop=el.offsetTop-(box.clientHeight-el.offsetHeight)/2;
-  $('pick').textContent=x.m?'Bỏ đánh dấu dòng này':'Đánh dấu dòng này';
+  $('hcnt').textContent=`${chooser.k+1} / ${chooser.cand.length}`;
+  $('hinfo').textContent=`Dòng ${x.r} · ${x.t}`+(info(x)?' · '+info(x):'')+(x.m?' · đã đánh dấu':'');
+  $('hpick').textContent=x.m?'Bỏ đánh dấu':'Đánh dấu dòng này';
+  rcur();
 }
 function step(d){if(!chooser)return;const n=chooser.cand.length;chooser.k=(chooser.k+d+n)%n;showCur()}
 function closeSheet(){
   document.querySelectorAll('#list .cand,#list .cur').forEach(e=>e.classList.remove('cand','cur'));
-  chooser=null;$('sheet').style.display='none';document.body.classList.remove('sheeted');
+  chooser=null;$('hbar').hidden=true;
 }
 function resume(){
   if(!paused)return;
-  closeSheet();paused=false;buf=prefix='';$('heard').textContent='';$('go').textContent='Dừng nghe';
+  closeSheet();paused=false;buf=prefix='';$('go').textContent='Dừng nghe';
+  if(method!=='B')$('heard').textContent='';
+  rsend({k:'done',msg:$('msg').textContent});
   setTimeout(startRec,300);
+  drainRemote();
 }
 function pick(){
   if(!chooser||!chooser.pick)return;
@@ -335,9 +572,11 @@ function pick(){
   else $('msg').textContent=`Đã bỏ đánh dấu: ${rows[i].t} (Excel dòng ${rows[i].r})`;
   resume();
 }
-$('cands').onclick=e=>{const d=e.target.closest('.cd');if(!d||!chooser)return;chooser.k=+d.dataset.k;showCur()};
-$('pick').onclick=pick;$('skip').onclick=resume;
+$('hprev').onclick=()=>step(-1);$('hnext').onclick=()=>step(1);
+$('hpick').onclick=pick;$('hskip').onclick=resume;
 addEventListener('keydown',e=>{
+  if(!$('modal').hidden)return;
+  if(e.target===$('q'))return;   /* đang gõ ở ô tìm kiếm */
   if(!paused)return;
   if(chooser&&chooser.pick){
     if(e.key==='ArrowRight'||e.key==='ArrowDown')step(1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')step(-1);
@@ -345,6 +584,51 @@ addEventListener('keydown',e=>{
   }else if(e.code==='Space'||e.key==='Enter')resume();else return;
   e.preventDefault();
 });
+
+/* ---------- ô tìm kiếm thủ công (như Find trong Word) ---------- */
+let sr=[],sk=0,fresh=false;
+const Q=$('q');
+function runSearch(){
+  document.querySelectorAll('#list .hit,#list .hcur').forEach(e=>e.classList.remove('hit','hcur'));
+  const q=norm(Q.value);sr=[];sk=0;
+  if(q){
+    const whole=$('swhole').checked,pad=' '+q+' ';
+    rows.forEach((x,i)=>{if(whole?(' '+x.n+' ').includes(pad):x.n.includes(q))sr.push(i)});
+    sr.forEach(i=>rowEl(i).classList.add('hit'));
+  }
+  sShow();
+}
+function sShow(){
+  const has=!!norm(Q.value);
+  $('sbar').hidden=!has;
+  document.querySelectorAll('#list .hcur').forEach(e=>e.classList.remove('hcur'));
+  if(!has)return;
+  const none=!sr.length;
+  $('scnt').classList.toggle('none',none);
+  $('sprev').disabled=$('snext').disabled=$('smark').disabled=none;
+  if(none){$('scnt').textContent=rows.length?'Không có kết quả':'Chưa có danh sách';return}
+  const i=sr[sk];
+  rowEl(i).classList.add('hcur');focusRow(i);
+  $('scnt').textContent=`${sk+1} / ${sr.length} kết quả`;
+  $('smark').textContent=rows[i].m?'Bỏ tô':'Tô màu';
+}
+function sStep(d){if(!sr.length)return;sk=(sk+d+sr.length)%sr.length;sShow()}
+Q.addEventListener('input',runSearch);
+Q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sStep(e.shiftKey?-1:1)}});
+/* chạm vào ô: chọn toàn bộ nội dung + bật bàn phím, gõ là thay luôn */
+const selAll=()=>{try{Q.select();Q.setSelectionRange(0,Q.value.length)}catch{}};
+Q.addEventListener('focus',()=>{fresh=true;selAll();setTimeout(selAll,0);setTimeout(selAll,80);setTimeout(()=>{fresh=false},400)});
+Q.addEventListener('mouseup',e=>{if(fresh)e.preventDefault()});
+Q.addEventListener('click',()=>{if(fresh)selAll()});
+$('sprev').onclick=()=>sStep(-1);$('snext').onclick=()=>sStep(1);
+$('smark').onclick=()=>{
+  if(!sr.length)return;
+  const i=sr[sk];toggle(i);
+  if(rows[i].m)play('ok');
+  $('msg').textContent=(rows[i].m?'Đã đánh dấu: ':'Đã bỏ đánh dấu: ')+rows[i].t+` (Excel dòng ${rows[i].r})`;
+  $('smark').textContent=rows[i].m?'Bỏ tô':'Tô màu';
+};
+$('sclr').onclick=()=>{Q.value='';runSearch();Q.focus()};
 
 /* ---------- nhận dạng giọng nói ---------- */
 function abortRec(){if(rec){rec.onresult=rec.onend=rec.onerror=null;try{rec.abort()}catch{}rec=null}}
@@ -366,8 +650,8 @@ function startRec(){
     if(running&&!paused)setTimeout(startRec,quick?900:200);
   };
   r.onerror=e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){stop();alert('Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này.')}
-    else if(e.error==='audio-capture'){stop();alert('Không tìm thấy micro.')}
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){stop();dlgAlert('Trình duyệt chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này.')}
+    else if(e.error==='audio-capture'){stop();dlgAlert('Không tìm thấy micro.')}
     else if(e.error==='network')$('msg').textContent='Mất mạng – nhận dạng giọng nói cần Internet.';
   };
   t0=Date.now();
@@ -387,8 +671,8 @@ function stop(){
 }
 $('go').onclick=()=>{
   if(running){stop();return}
-  if(!SR){alert('Trình duyệt không hỗ trợ nhận dạng giọng nói. Hãy dùng Chrome (Android/máy tính) hoặc Edge.');return}
-  if(!rows.length){alert('Hãy chọn file Excel và cột dò tên trước.');return}
+  if(!SR){dlgAlert('Trình duyệt không hỗ trợ nhận dạng giọng nói. Hãy dùng Chrome (Android/máy tính) hoặc Edge.');return}
+  if(!rows.length){dlgAlert('Hãy chọn file Excel và cột dò tên trước.');return}
   audio();running=true;$('go').textContent='Dừng nghe';$('heard').textContent='';
   $('setup').open=false;lock();startRec();
 };
@@ -398,6 +682,335 @@ document.addEventListener('visibilitychange',()=>{
 });
 if(!SR)$('msg').innerHTML='<span class="warn">Trình duyệt này không hỗ trợ nhận dạng giọng nói. Hãy mở bằng Chrome hoặc Edge.</span>';
 else if(/iPhone|iPad|iPod/.test(UA))$('msg').textContent='iPhone/iPad: nhận dạng giọng nói trên trình duyệt kém ổn định. Nên dùng điện thoại Android + Chrome.';
+
+/* ================= v2: 3 PHƯƠNG THỨC + ĐIỆN THOẠI LÀM MIC ================= */
+const FB_OK=!/DÁN/.test(JSON.stringify(FIREBASE_CONFIG));
+let method=null,role=null,FB,SEC,ROOM,KEY,roomReady=false,peerSeen=false,curRemoteId=null,remoteQ=[],repDone=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function logTo(id,msg,cls=''){const b=$(id),e=document.createElement('div');e.className='ln '+cls;e.textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false})+'  '+msg;b.prepend(e);while(b.children.length>60)b.lastChild.remove()}
+const blog=(m,c)=>logTo('blog',m,c),mlog=(m,c)=>logTo('mlog',m,c);
+
+/* --- kiểm tra từng bước --- */
+const STEPS={sdk:'Tải thư viện Firebase',conn:'Kết nối cơ sở dữ liệu',wr:'Ghi dữ liệu lên Firebase',cry:'Mã hóa trên trình duyệt',qr:'Tạo mã QR',mic:'Nhận dạng giọng nói',peer:'Thiết bị còn lại đã vào'};
+let dgBox;
+function dgInit(id,keys){dgBox=$(id);dgBox.innerHTML=keys.map(k=>`<div class="di wait" data-k="${k}"><i>…</i><div>${STEPS[k]} <small></small></div></div>`).join('')}
+function dg(k,ok,txt){const e=dgBox&&dgBox.querySelector(`[data-k="${k}"]`);if(!e)return;e.className='di '+(ok===null?'wait':ok?'ok':'bad');e.querySelector('i').textContent=ok===null?'…':ok?'✓':'✗';e.querySelector('small').textContent=txt?'· '+txt:''}
+
+/* --- mã hóa: khóa suy ra từ mã ghép nối, không gửi lên Firebase --- */
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',TE=new TextEncoder(),TD=new TextDecoder();
+const genSecret=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>ALPH[x%ALPH.length]).join('');
+const group=s=>s.match(/.{4}/g).join('-'),cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function derive(sec){
+  ROOM=hex(await crypto.subtle.digest('SHA-256',TE.encode('room:'+sec))).slice(0,24);
+  KEY=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',TE.encode('key:'+sec)),'AES-GCM',false,['encrypt','decrypt']);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,TE.encode(JSON.stringify(obj))));
+  const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return btoa(String.fromCharCode(...out));
+}
+async function unseal(c){
+  const b=Uint8Array.from(atob(c),x=>x.charCodeAt(0));
+  return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))));
+}
+
+/* --- Firebase --- */
+async function initFB(){
+  if(window.__FB_MOCK)return window.__FB_MOCK;
+  if(!FB_OK)throw new Error('config');
+  const base='https://www.gstatic.com/firebasejs/10.14.1/';
+  const [a,m]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-database.js')]);
+  const db=m.getDatabase(a.initializeApp(FIREBASE_CONFIG));
+  return {db,ref:m.ref,push:m.push,set:m.set,remove:m.remove,onChildAdded:m.onChildAdded,onValue:m.onValue,onDisconnect:m.onDisconnect};
+}
+const R=p=>FB.ref(FB.db,p);
+function setConn(on){document.querySelectorAll('.fbchip').forEach(e=>{e.textContent='Firebase: '+(on?'đã kết nối':'mất kết nối');e.className='chip fbchip '+(on?'on':'off')})}
+async function connectFB(){
+  dg('sdk',null);
+  try{FB=await initFB();dg('sdk',true)}
+  catch(e){dg('sdk',false,e.message==='config'?'chưa dán cấu hình':'không tải được (mạng có thể chặn gstatic.com)');throw e}
+  dg('conn',null,'đang chờ…');const t0=performance.now();
+  await new Promise((res,rej)=>{
+    let done=false;const to=setTimeout(()=>{if(!done)rej(new Error('timeout'))},12000);
+    FB.onValue(R('.info/connected'),s=>{const v=!!s.val();setConn(v);if(v&&!done){done=true;clearTimeout(to);dg('conn',true,Math.round(performance.now()-t0)+' ms');res()}});
+  }).catch(e=>{dg('conn',false,'quá 12 giây (có thể mạng chặn WebSocket)');throw e});
+}
+async function joinRoom(me,other,lg,onMsg,onPeer){
+  const room=ROOM,meRef=R(`rooms/${room}/${me}`),t=performance.now();
+  try{await FB.set(meRef,{ts:Date.now()});dg('wr',true,Math.round(performance.now()-t)+' ms')}
+  catch(e){dg('wr',false,/permission/i.test(e.message)?'bị từ chối: kiểm tra Rules':e.message);throw e}
+  FB.onDisconnect(me==='pc'?R(`rooms/${room}`):meRef).remove();
+  FB.onValue(R(`rooms/${room}/${other}`),s=>{if(room!==ROOM)return;const on=s.exists();dg('peer',on?true:null,on?'đã vào':'đang chờ…');onPeer(on)});
+  FB.onChildAdded(R(`rooms/${room}/${me==='pc'?'up':'down'}`),async snap=>{
+    if(room!==ROOM)return;
+    const v=snap.val();FB.remove(snap.ref).catch(()=>{});
+    try{onMsg(await unseal(v.c))}catch{lg('Không giải mã được một tin (sai mã?)','bad')}
+  });
+}
+
+/* ===== THIẾT BỊ NHẬN: chọn 1 trong 3 phương thức ===== */
+const MNAME={A:'🎙️ Giọng nói trực tiếp',B:'📱 Điện thoại làm mic',C:'⌨️ Tìm kiếm thủ công'};
+function chooseMethod(m){
+  if(method)return;
+  if(!rows.length){dlgAlert('Hãy chọn file Excel và cột dò tên trước.');return}
+  method=m;document.body.dataset.m=m;
+  $('picker').hidden=true;$('panels').hidden=false;$('work').hidden=false;
+  ['A','B','C'].forEach(x=>$('p'+x).hidden=x!==m);
+  $('mtag').textContent=MNAME[m];$('setup').open=false;
+  scrollTo({top:0});
+  if(m==='B')startRoomB();
+  if(m==='C')setTimeout(()=>$('q').focus(),60);
+}
+function resetMethod(){
+  if(running)stop();
+  closeSheet();paused=false;remoteQ=[];
+  if(roomReady){try{FB.remove(R(`rooms/${ROOM}`))}catch{}}
+  roomReady=false;peerSeen=false;ROOM=null;method=null;delete document.body.dataset.m;
+  Q.value='';runSearch();$('heard').textContent='';$('msg').textContent='';$('mtag').textContent='Chưa chọn phương thức';
+  $('qr').innerHTML='';$('code').textContent='';$('dgR').innerHTML='';$('blog').innerHTML='';
+  $('cPhoneB').textContent='Điện thoại: chưa vào';$('cPhoneB').className='chip';
+  $('picker').hidden=false;$('panels').hidden=true;$('work').hidden=true;
+}
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>chooseMethod(b.dataset.pick));
+$('chg').onclick=resetMethod;
+
+/* --- phương thức ②: tạo phòng, QR, nhận chữ từ điện thoại --- */
+async function startRoomB(){
+  dgInit('dgR',['sdk','conn','wr','cry','qr','peer']);
+  SEC=genSecret();
+  try{await derive(SEC);await unseal(await seal({k:'t'}));dg('cry',true,'AES-GCM OK')}
+  catch{dg('cry',false,'trình duyệt không hỗ trợ (cần HTTPS)');return}
+  $('code').textContent=group(SEC);
+  const link=location.origin+location.pathname+'#s='+SEC;
+  try{const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createImgTag(6,8);dg('qr',true)}
+  catch{$('qr').innerHTML='<small>Không tạo được QR: dùng mã bên dưới.</small>';dg('qr',false,'không tải được thư viện QR')}
+  $('copylink').onclick=()=>navigator.clipboard?.writeText(link).then(()=>blog('Đã chép liên kết'),()=>blog('Không chép được','bad'));
+  try{
+    await connectFB();
+    await joinRoom('pc','phone',blog,onRemote,on=>{
+      $('cPhoneB').textContent='Điện thoại: '+(on?'đã vào':'chưa vào');$('cPhoneB').className='chip '+(on?'on':'');
+      if(on||peerSeen)blog(on?'📱 Điện thoại đã kết nối':'Điện thoại đã rời',on?'ok':'bad');peerSeen=on;
+    });
+    roomReady=true;blog('Sẵn sàng. Quét QR bằng điện thoại.','ok');
+  }catch(e){blog('Lỗi: '+e.message,'bad')}
+}
+function rsend(m){
+  if(!roomReady||method!=='B')return;
+  seal(m).then(c=>FB.push(R(`rooms/${ROOM}/down`),{c,ts:Date.now()})).catch(()=>{});
+}
+function onRemote(m){
+  if(method!=='B')return;
+  if(m.k==='ping'){rsend({k:'pong',id:m.id});return}
+  if(m.k==='say'){
+    $('heard').textContent=m.text;blog('📱 “'+m.text+'”','in');
+    if(paused){remoteQ.push(m);rsend({k:'wait',id:m.id});return}
+    procRemote(m);return;
+  }
+  if(m.k==='sel'&&chooser){chooser.k=m.i;showCur()}
+  else if(m.k==='step')step(m.d);
+  else if(m.k==='pick')pick();
+  else if(m.k==='skip')resume();
+}
+function procRemote(m){
+  curRemoteId=m.id;
+  if(!norm(m.text)){rsend({k:'res',id:m.id,status:'empty',msg:'Không nghe rõ, hãy đọc lại'});return}
+  handle(m.text);
+}
+function drainRemote(){while(remoteQ.length&&!paused)procRemote(remoteQ.shift())}
+/* gửi kết quả về điện thoại (kèm danh sách dòng trùng: cột dò + 2 cột phụ) */
+function report(status,msg,cands){
+  if(method!=='B')return;
+  rsend({k:'res',id:curRemoteId,status,msg,pick:!!(cands&&cands.length>1),ki:0,
+    cands:cands?cands.map(i=>({r:rows[i].r,t:rows[i].t,x:rows[i].x,x2:rows[i].x2,m:rows[i].m})):null});
+  blog('→ '+msg,status==='ok'?'ok':'out');repDone=true;
+}
+function rcur(){if(method==='B'&&repDone&&chooser)rsend({k:'cur',ki:chooser.k,ms:chooser.cand.map(i=>rows[i].m)})}
+
+/* ===== THIẾT BỊ LÀM MIC ===== */
+let mOn=false,mPaused=false,mrec,mbuf='',mprefix='',mtimer,mt0=0,mwl,mdup=null;const mpend=new Map();
+const mkEl=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function mabort(){if(mrec){mrec.onresult=mrec.onend=mrec.onerror=null;try{mrec.abort()}catch{}mrec=null}}
+function mstart(){
+  if(!mOn||mPaused)return;mabort();
+  const r=mrec=new SR();r.lang='vi-VN';r.interimResults=true;r.continuous=!MOBILE;
+  r.onresult=e=>{
+    let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';
+    mbuf=(mprefix+' '+t).trim();$('mheard').textContent=mbuf;
+    clearTimeout(mtimer);if(mbuf)mtimer=setTimeout(mcommit,Math.max(.5,+$('mN').value||2)*1000);
+  };
+  r.onend=()=>{mprefix=mbuf;mrec=null;const quick=Date.now()-mt0<600;if(mOn&&!mPaused)setTimeout(mstart,quick?900:200)};
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){mstop();dlgAlert('Chưa cho phép dùng micro. Hãy cấp quyền micro cho trang này.')}
+    else if(e.error==='network')mlog('Nhận dạng giọng nói báo mất mạng','bad');
+  };
+  mt0=Date.now();try{r.start()}catch{}
+}
+function mcommit(){const t=mbuf;mbuf=mprefix='';mabort();msay(t);if(mOn&&!mPaused)setTimeout(mstart,MOBILE?500:350)}
+async function mlock(){try{if('wakeLock' in navigator&&!mwl){mwl=await navigator.wakeLock.request('screen');mwl.onrelease=()=>{mwl=null}}}catch{}}
+function mstop(){mOn=false;clearTimeout(mtimer);mabort();mbuf=mprefix='';$('mbtn').textContent='🎤 Bắt đầu nghe';if(mwl){mwl.release().catch(()=>{});mwl=null}}
+async function msend(m){await FB.push(R(`rooms/${ROOM}/up`),{c:await seal(m),ts:Date.now()})}
+const mctl=m=>msend(m).catch(e=>mlog('Gửi lệnh lỗi: '+e.message,'bad'));
+async function msay(text){
+  if(!text.trim())return;
+  const id=Math.random().toString(36).slice(2,9);mpend.set(id,performance.now());
+  mlog(`→ “${text}”`,'out');
+  try{await msend({k:'say',id,text})}catch(e){mlog('Gửi lỗi: '+e.message,'bad')}
+}
+function mfeedback(kind){
+  if($('mvib').checked&&navigator.vibrate)navigator.vibrate(VIB[kind]||[50]);
+  if($('msnd').checked){const v=$('vib').checked;$('vib').checked=false;try{play(kind)}finally{$('vib').checked=v}}
+}
+function showMres(m,rtt){
+  $('mres').className={ok:'ok',dup:'dup',multi:'dup',nf:'nf'}[m.status]||'';
+  $('mres').textContent=(m.msg||'')+(rtt!=null?`  ·  ${Math.round(rtt)} ms`:'');
+}
+function drawDup(){
+  const box=$('mcands');box.innerHTML='';
+  mdup.cands.forEach((c,i)=>{
+    const it=mkEl('div','mc'+(i===mdup.ki?' sel':''));it.dataset.i=i;
+    it.append(mkEl('span','ar',i===mdup.ki?'➜':''),mkEl('span','no','Dòng '+c.r));
+    const nm=mkEl('div','nm');nm.append(mkEl('b','',c.t));
+    const ex=[c.x,c.x2].filter(Boolean).join(' · '),sub=ex+(mdup.ms[i]?(ex?' · ':'')+'đã đánh dấu':'');
+    if(sub)nm.append(mkEl('small','',sub));
+    it.append(nm);box.append(it);
+  });
+  const multi=mdup.pick;
+  $('mprev').hidden=$('mnext').hidden=$('mpick').hidden=!multi;
+  $('mskip').textContent=multi?'Bỏ qua':'Tiếp tục';
+  if(multi)$('mpick').textContent=mdup.ms[mdup.ki]?'Bỏ đánh dấu dòng này':'Đánh dấu dòng này';
+}
+function showDup(m){mdup={cands:m.cands||[],ki:m.ki||0,ms:(m.cands||[]).map(c=>c.m),pick:!!m.pick};$('mdup').hidden=false;drawDup()}
+function hideDup(){mdup=null;$('mdup').hidden=true}
+function onDown(m){
+  if(m.k==='pong'){const p=mpend.get(m.id);if(p&&p.res){mpend.delete(m.id);p.res(performance.now()-p.t)}}
+  else if(m.k==='wait'){$('mres').className='';$('mres').textContent='⏳ Máy nhận đang tạm dừng, tên này được xếp hàng chờ…'}
+  else if(m.k==='res'){
+    const t0=mpend.get(m.id);mpend.delete(m.id);
+    const rtt=typeof t0==='number'?performance.now()-t0:null;
+    showMres(m,rtt);mlog('← '+(m.msg||m.status),m.status==='ok'?'ok':'in');
+    if(m.status==='empty')return;
+    mfeedback(m.status);
+    if(m.status==='ok')hideDup();
+    else{mPaused=true;mabort();showDup(m)}
+  }
+  else if(m.k==='cur'&&mdup){mdup.ki=m.ki;mdup.ms=m.ms;drawDup()}
+  else if(m.k==='done'){
+    hideDup();mPaused=false;
+    if(m.msg){$('mres').className=/^Đã đánh dấu/.test(m.msg)?'ok':'';$('mres').textContent=m.msg}
+    if(mOn)setTimeout(mstart,300);
+  }
+}
+$('mprev').onclick=()=>{if(mdup){mdup.ki=(mdup.ki-1+mdup.cands.length)%mdup.cands.length;drawDup()}mctl({k:'step',d:-1})};
+$('mnext').onclick=()=>{if(mdup){mdup.ki=(mdup.ki+1)%mdup.cands.length;drawDup()}mctl({k:'step',d:1})};
+$('mpick').onclick=()=>mctl({k:'pick'});
+$('mskip').onclick=()=>mctl({k:'skip'});
+$('mcands').onclick=e=>{const it=e.target.closest('.mc');if(!it||!mdup)return;mdup.ki=+it.dataset.i;drawDup();mctl({k:'sel',i:mdup.ki})};
+$('mbtn').onclick=()=>{
+  if(mOn){mstop();return}
+  if(!SR){dlgAlert('Trình duyệt không hỗ trợ nhận dạng giọng nói. Hãy dùng Chrome.');return}
+  audio();mOn=true;$('mbtn').textContent='⏹ Dừng nghe';mlock();mstart();
+};
+function mpingOnce(){
+  return new Promise(async res=>{
+    const id=Math.random().toString(36).slice(2,9),to=setTimeout(()=>{mpend.delete(id);res(null)},6000);
+    mpend.set(id,{t:performance.now(),res:v=>{clearTimeout(to);res(v)}});
+    try{await msend({k:'ping',id})}catch{clearTimeout(to);res(null)}
+  });
+}
+$('mping').onclick=async()=>{
+  $('mping').disabled=true;const v=[];$('mpingout').textContent='Đang đo…';
+  for(let i=0;i<10;i++){const r=await mpingOnce();if(r!=null)v.push(r);$('mpingout').textContent=`Đo ${i+1}/10…`;await sleep(150)}
+  $('mping').disabled=false;
+  if(!v.length){$('mpingout').textContent='Không có phản hồi: máy nhận có đang mở không?';return}
+  const avg=v.reduce((a,b)=>a+b,0)/v.length;
+  $('mpingout').textContent=`Khứ hồi: nhanh nhất ${Math.round(Math.min(...v))} ms · trung bình ${Math.round(avg)} ms · chậm nhất ${Math.round(Math.max(...v))} ms · mất ${10-v.length}/10.`;
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mOn){mlock();if(!mrec&&!mPaused)mstart()}});
+async function startMic(code){
+  const c=cleanCode(code);
+  if(c.length!==16){$('joinErr').textContent='Mã phải có đúng 16 ký tự.';return}
+  role='mic';SEC=c;$('start').hidden=true;$('mic').hidden=false;dgInit('dgM',['sdk','conn','wr','cry','mic','peer']);
+  try{await derive(SEC);await unseal(await seal({k:'t'}));dg('cry',true,'AES-GCM OK')}
+  catch{dg('cry',false,'trình duyệt không hỗ trợ (cần HTTPS)');return}
+  dg('mic',!!SR,SR?'có hỗ trợ':'trình duyệt không hỗ trợ: dùng Chrome');
+  try{
+    await connectFB();
+    await joinRoom('phone','pc',mlog,onDown,on=>{
+      $('cRecv').textContent='Máy nhận: '+(on?'đã kết nối':'chưa thấy');$('cRecv').className='chip '+(on?'on':'off');
+      if(on||peerSeen)mlog(on?'📥 Máy nhận đã kết nối':'Máy nhận đã rời',on?'ok':'bad');peerSeen=on;
+    });
+  }catch(e){mlog('Lỗi: '+e.message,'bad')}
+}
+
+/* ===== màn hình đầu ===== */
+$('bRecv').onclick=()=>{role='recv';$('start').hidden=true;$('top').hidden=false;$('recvMain').hidden=false};
+$('bMic').onclick=()=>{$('micjoin').hidden=false;$('codeIn').focus()};
+$('bjoin').onclick=()=>startMic($('codeIn').value);
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')startMic($('codeIn').value)});
+if(!FB_OK&&!window.__FB_MOCK)$('cfgwarn').hidden=false;
+{const m=/[#&]s=([A-Za-z0-9-]+)/.exec(location.hash);if(m)startMic(m[1])}
+
+/* ================= v3: cửa sổ nổi, cài đặt, màu tô ================= */
+function dlgShow({title,msg,icon,okText,cancelText,danger}){
+  return new Promise(res=>{
+    const m=$('modal'),ok=$('mOk'),cn=$('mCancel');
+    $('mIcon').textContent=icon||'ℹ️';$('mTitle').textContent=title||'';$('mMsg').textContent=msg||'';
+    ok.textContent=okText||'Đã hiểu';ok.className=danger?'danger':'';
+    cn.hidden=!cancelText;cn.textContent=cancelText||'';
+    const done=v=>{m.hidden=true;ok.onclick=cn.onclick=m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)};
+    const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false)}};
+    ok.onclick=()=>done(true);cn.onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)};
+    document.addEventListener('keydown',kd,true);m.hidden=false;ok.focus();
+  });
+}
+const dlgAlert=(msg,o={})=>dlgShow({title:o.title||'Thông báo',msg,icon:o.icon||'⚠️',okText:'Đã hiểu'});
+const dlgConfirm=(msg,o={})=>dlgShow({title:o.title||'Xác nhận',msg,icon:o.icon||'❓',okText:o.ok||'Đồng ý',cancelText:'Hủy',danger:o.danger});
+
+/* tab cài đặt */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==t.dataset.tab);
+});
+/* nút chọn nhanh (thay cho ô chọn) và nút tăng giảm */
+const segSync=seg=>{const v=$(seg.dataset.for).value;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
+document.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const sel=$(seg.dataset.for);sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));segSync(seg);
+}));
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+  const i=$(b.dataset.for),v=Math.min(+i.max,Math.max(+i.min,Math.round(((+i.value||0)+ +b.dataset.step)*10)/10));
+  i.value=v;i.dispatchEvent(new Event('change'));
+});
+/* ghi nhớ cài đặt trên thiết bị */
+['N','tol','vol','vib','mN','mvib','msnd'].forEach(id=>{
+  const e=$(id),k='set_'+id;let v=null;try{v=localStorage.getItem(k)}catch{}
+  if(v!==null){if(e.type==='checkbox')e.checked=v==='1';else e.value=v}
+  e.addEventListener('change',()=>{try{localStorage.setItem(k,e.type==='checkbox'?(e.checked?'1':'0'):e.value)}catch{}});
+});
+$('vol').addEventListener('input',()=>{$('volv').textContent=$('vol').value+'%'});
+$('volv').textContent=$('vol').value+'%';
+document.querySelectorAll('.seg').forEach(segSync);
+/* chọn file: hiện tên file, kéo thả */
+$('file').addEventListener('change',e=>{const f=e.target.files[0];$('fname').textContent=f?f.name:'Chọn hoặc kéo thả file Excel (.xlsx)';$('fbox').classList.toggle('has',!!f)});
+['dragover','dragenter'].forEach(ev=>$('fbox').addEventListener(ev,e=>{e.preventDefault();$('fbox').classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>$('fbox').addEventListener(ev,()=>$('fbox').classList.remove('drag')));
+$('fbox').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length){$('file').files=e.dataTransfer.files;$('file').dispatchEvent(new Event('change'))}});
+function sumUpdate(){$('sumline').textContent=rows.length?`📄 ${fileName}.xlsx · ${rows.length} dòng`:'Chưa chọn file Excel'}
+/* màu tô */
+const MK_DEFAULT='#92d050',MK_SET=['#92d050','#ffeb3b','#ffb74d','#64b5f6','#f48fb1','#ce93d8','#4dd0e1','#b0bec5'];
+$('swatches').innerHTML=MK_SET.map(c=>`<button class="sw-color" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('');
+const markHex=()=>$('mcolor').value||MK_DEFAULT;
+function applyMark(hex,save=true){
+  const n=parseInt(hex.slice(1),16),lum=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255,st=document.documentElement.style;
+  st.setProperty('--mk',hex);st.setProperty('--mkink',lum>0.6?'#16302b':'#ffffff');$('mcolor').value=hex;
+  document.querySelectorAll('.sw-color').forEach(b=>b.classList.toggle('on',b.dataset.c===hex.toLowerCase()));
+  if(save){try{localStorage.setItem('mkcolor',hex)}catch{}}
+}
+document.querySelectorAll('.sw-color').forEach(b=>b.onclick=()=>applyMark(b.dataset.c));
+$('mcolor').addEventListener('input',()=>applyMark($('mcolor').value));
+$('mkreset').onclick=()=>applyMark(MK_DEFAULT);
+{let c=null;try{c=localStorage.getItem('mkcolor')}catch{}applyMark(/^#[0-9a-f]{6}$/i.test(c||'')?c:MK_DEFAULT,false)}
+window.__hooks={chooseMethod,resetMethod};
 </script>
 </body>
 </html>
